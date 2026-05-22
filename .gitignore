@@ -1,0 +1,15 @@
+.env
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+
+data/raw/*
+data/processed/*
+data/chroma/*
+data/examples/chat_history.jsonl
+
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+!data/chroma/.gitkeep
+!data/examples/.gitkeep
