@@ -107,3 +107,37 @@ python scripts/inspect_chunks.py --path data/raw --chunk-size 800 --chunk-overla
 ```
 
 If you do not inspect chunks, you are debugging RAG blindfolded. The model will look guilty, but the real bug may be your chunking.
+
+## Block 4: Embedding and Chroma
+
+After chunking, each chunk is still plain text. A vector store cannot search plain text by semantic meaning until the text is converted into an embedding.
+
+An `embedding` is a list of numbers that represents text:
+
+```text
+"apple is a fruit" -> [0.91, 0.02, -0.31, ...]
+```
+
+Texts with similar meanings should have vectors that are close to each other. This is why vector retrieval can find related chunks even when the user does not use the exact same keywords.
+
+This project separates two responsibilities:
+
+- `EmbeddingModel`: turns text into vectors.
+- `ChromaVectorStore`: stores chunks, embeddings, and metadata, then retrieves similar chunks for a query.
+
+The tests use `DeterministicEmbedding` and small fake embeddings. They are not intelligent. They exist so tests are stable, free, and do not depend on API keys or network calls.
+
+Real model embeddings will come from the configured provider later, for example Alibaba Cloud Model Studio / Qwen through an OpenAI-compatible API.
+
+Chroma stores:
+
+- `id`: unique chunk identifier.
+- `document`: chunk text.
+- `embedding`: numeric vector.
+- `metadata`: source, page, chunk index, and other citation data.
+
+When querying Chroma, the question is also embedded. Chroma compares the question vector with stored chunk vectors and returns the nearest chunks.
+
+The returned `score` is a distance-like value from Chroma. Lower distance usually means a closer match when using cosine distance.
+
+Important rule: if you change the embedding model, rebuild the vector store. Different embedding models can produce different vector dimensions and semantic spaces. Reusing old vectors with a new embedding model is how you manufacture nonsense with confidence.

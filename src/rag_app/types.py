@@ -12,3 +12,10 @@ class Document:
 class Chunk:
     text: str
     metadata: dict[str, Any]
+
+
+@dataclass(frozen=True)
+class RetrievedChunk:
+    text: str
+    metadata: dict[str, Any]
+    score: float
