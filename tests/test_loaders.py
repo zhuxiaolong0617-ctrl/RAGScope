@@ -25,6 +25,15 @@ def test_load_txt_file_as_single_document(tmp_path):
     ]
 
 
+def test_load_text_file_strips_utf8_bom(tmp_path):
+    source = tmp_path / "windows.txt"
+    source.write_text("RAG on Windows", encoding="utf-8-sig")
+
+    documents = load_documents(source)
+
+    assert documents[0].text == "RAG on Windows"
+
+
 def test_load_markdown_file_as_single_document(tmp_path):
     source = tmp_path / "rag.md"
     source.write_text("# RAG\n\nA retriever finds useful chunks.", encoding="utf-8")

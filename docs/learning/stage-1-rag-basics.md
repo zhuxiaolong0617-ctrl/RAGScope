@@ -61,3 +61,49 @@ Current loading rules:
 - Unsupported file types are rejected explicitly.
 
 The next block will split each `Document.text` into smaller chunks while carrying the metadata forward.
+
+## Block 3: Text Chunking
+
+Large documents usually cannot be sent directly to the model or retrieved as one big block. RAG systems split documents into chunks.
+
+In this project, a chunk has this shape:
+
+```python
+Chunk(
+    text="...",
+    metadata={
+        "source": "...",
+        "page": 1,
+        "chunk_index": 0,
+        "chunk_start": 0,
+        "chunk_end": 800,
+    },
+)
+```
+
+The first splitter uses fixed-size windows:
+
+```text
+chunk_size = 800
+chunk_overlap = 100
+```
+
+`chunk_size` controls how much text goes into each chunk.
+
+- Too large: retrieval may return a chunk that contains too many unrelated ideas.
+- Too small: important context may be split apart.
+
+`chunk_overlap` repeats some text between neighboring chunks.
+
+- Too little overlap: answers may lose context at chunk boundaries.
+- Too much overlap: the vector store fills with repeated text, which wastes cost and can reduce retrieval diversity.
+
+The splitter keeps original metadata and adds chunk metadata. This is important because the final answer needs to cite where each retrieved chunk came from.
+
+Use this command to inspect chunking before building embeddings:
+
+```bash
+python scripts/inspect_chunks.py --path data/raw --chunk-size 800 --chunk-overlap 100
+```
+
+If you do not inspect chunks, you are debugging RAG blindfolded. The model will look guilty, but the real bug may be your chunking.

@@ -41,7 +41,7 @@ def _load_file(path: Path) -> list[Document]:
 def _load_text_file(path: Path) -> list[Document]:
     return [
         Document(
-            text=path.read_text(encoding="utf-8"),
+            text=path.read_text(encoding="utf-8-sig"),
             metadata=_base_metadata(path, page=None),
         )
     ]

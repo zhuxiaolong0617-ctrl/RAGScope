@@ -6,3 +6,9 @@ from typing import Any
 class Document:
     text: str
     metadata: dict[str, Any]
+
+
+@dataclass(frozen=True)
+class Chunk:
+    text: str
+    metadata: dict[str, Any]
