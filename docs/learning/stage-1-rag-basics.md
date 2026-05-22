@@ -177,3 +177,35 @@ question -> query embedding -> Chroma search -> retrieved chunks
 ```
 
 Only after retrieval works should the project call the chat model to generate answers.
+
+## Block 6: Retriever
+
+The retriever is the part of RAG that answers this question:
+
+```text
+Given a user question, which chunks should the model read?
+```
+
+The flow is:
+
+```text
+question -> query embedding -> Chroma search -> retrieved chunks
+```
+
+The retriever does not generate the final answer. It only returns evidence.
+
+Each retrieved chunk includes:
+
+- `text`: the chunk content.
+- `metadata`: source, page, chunk index, and other citation data.
+- `score`: Chroma distance score.
+
+Use this command to inspect retrieval:
+
+```bash
+python scripts/search_chunks.py "What is RAG?" --top-k 4
+```
+
+This command is deliberately separate from chat generation. If retrieval is poor, the model may still produce a fluent answer, but fluency is not correctness. Debug retrieval before blaming the LLM.
+
+The current CLI still uses `DeterministicEmbedding`, so it proves the retrieval pipeline works. It does not prove real semantic quality yet. Real embedding model integration comes later.

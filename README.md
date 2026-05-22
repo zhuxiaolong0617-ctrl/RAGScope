@@ -57,6 +57,14 @@ python scripts/ingest.py --path data/raw --reset --save-chunks
 
 Current note: the ingest command uses `DeterministicEmbedding` for learning and local testing. It does not call the real model provider yet.
 
+Search retrieved chunks without calling an LLM:
+
+```bash
+python scripts/search_chunks.py "What is RAG?" --top-k 4
+```
+
+Use this before building answer generation. If retrieval is wrong, the final answer will be built on bad evidence.
+
 ## Important Directories
 
 ```text
