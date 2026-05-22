@@ -209,3 +209,46 @@ python scripts/search_chunks.py "What is RAG?" --top-k 4
 This command is deliberately separate from chat generation. If retrieval is poor, the model may still produce a fluent answer, but fluency is not correctness. Debug retrieval before blaming the LLM.
 
 The current CLI still uses `DeterministicEmbedding`, so it proves the retrieval pipeline works. It does not prove real semantic quality yet. Real embedding model integration comes later.
+
+## Block 7: Prompt Assembly
+
+After retrieval, the system still does not have an answer. It has evidence.
+
+Prompt assembly turns this:
+
+```text
+question + retrieved chunks
+```
+
+into this:
+
+```text
+instructions + context + question
+```
+
+The template lives in:
+
+```text
+prompts/rag_qa.md
+```
+
+It contains placeholders:
+
+```text
+{context}
+{question}
+```
+
+The project fills `{context}` with retrieved chunks and their source metadata. It fills `{question}` with the user's question.
+
+Use this command to preview the final prompt:
+
+```bash
+python scripts/preview_prompt.py "What is RAG?" --top-k 4
+```
+
+This command does not call an LLM. That is intentional.
+
+If the prompt contains bad context, missing sources, or confusing instructions, calling a chat model will only make the problem more expensive. Inspect the prompt before blaming the model.
+
+Prompt assembly also extracts source citations from retrieved chunks. These citations come from metadata created during document loading and preserved through chunking and vector storage.

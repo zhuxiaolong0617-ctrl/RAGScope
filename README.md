@@ -65,6 +65,14 @@ python scripts/search_chunks.py "What is RAG?" --top-k 4
 
 Use this before building answer generation. If retrieval is wrong, the final answer will be built on bad evidence.
 
+Preview the full prompt before calling an LLM:
+
+```bash
+python scripts/preview_prompt.py "What is RAG?" --top-k 4
+```
+
+Use this to inspect the exact context and question that will be sent to the model.
+
 ## Important Directories
 
 ```text

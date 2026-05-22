@@ -1,0 +1,48 @@
+from argparse import ArgumentParser
+from pathlib import Path
+import sys
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+SRC_DIR = PROJECT_ROOT / "src"
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+
+from rag_app.config import load_config
+from rag_app.embeddings import DeterministicEmbedding
+from rag_app.generator import assemble_prompt, extract_sources
+from rag_app.retriever import Retriever
+from rag_app.vectorstore import ChromaVectorStore
+
+
+def main() -> None:
+    parser = ArgumentParser(description="Preview the RAG prompt without calling an LLM.")
+    parser.add_argument("question", help="Question to assemble a prompt for.")
+    parser.add_argument("--top-k", type=int, default=None)
+    parser.add_argument("--collection", default="rag_chunks")
+    parser.add_argument("--prompt", default="prompts/rag_qa.md")
+    args = parser.parse_args()
+
+    config = load_config()
+    top_k = args.top_k or config.top_k
+    store = ChromaVectorStore(
+        persist_dir=config.chroma_dir,
+        collection_name=args.collection,
+        embedding_model=DeterministicEmbedding(),
+    )
+    retriever = Retriever(store=store, top_k=top_k)
+    chunks = retriever.retrieve(args.question)
+    prompt = assemble_prompt(
+        question=args.question,
+        chunks=chunks,
+        prompt_path=args.prompt,
+    )
+
+    print(prompt)
+    print()
+    print("Sources:")
+    for source in extract_sources(chunks):
+        print(f"- {source['source']} page={source['page']}")
+
+
+if __name__ == "__main__":
+    main()
