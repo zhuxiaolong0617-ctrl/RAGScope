@@ -8,10 +8,10 @@ if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
 from rag_app.config import load_config
-from rag_app.embeddings import DeterministicEmbedding
 from rag_app.llm import OpenAICompatibleChatModel
 from rag_app.qa import answer_question
 from rag_app.retriever import Retriever
+from rag_app.runtime import create_embedding_model
 from rag_app.vectorstore import ChromaVectorStore
 
 
@@ -21,6 +21,12 @@ def main() -> None:
     parser.add_argument("--top-k", type=int, default=None)
     parser.add_argument("--collection", default="rag_chunks")
     parser.add_argument("--debug", action="store_true")
+    parser.add_argument(
+        "--embedding",
+        choices=["real", "deterministic"],
+        default="real",
+        help="Embedding mode. Must match the mode used during ingest.",
+    )
     args = parser.parse_args()
 
     config = load_config()
@@ -31,7 +37,7 @@ def main() -> None:
     store = ChromaVectorStore(
         persist_dir=config.chroma_dir,
         collection_name=args.collection,
-        embedding_model=DeterministicEmbedding(),
+        embedding_model=create_embedding_model(config, mode=args.embedding),
     )
     retriever = Retriever(store=store, top_k=top_k)
     chat_model = OpenAICompatibleChatModel(

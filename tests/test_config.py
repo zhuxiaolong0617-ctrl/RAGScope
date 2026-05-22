@@ -15,7 +15,7 @@ def test_load_config_reads_environment_values(monkeypatch, tmp_path):
     monkeypatch.setenv("CHUNK_OVERLAP", "80")
     monkeypatch.setenv("TOP_K", "5")
 
-    config = load_config()
+    config = load_config(env_file=tmp_path / "missing.env")
 
     assert config == AppConfig(
         llm_base_url="https://example.test/v1",
@@ -29,7 +29,7 @@ def test_load_config_reads_environment_values(monkeypatch, tmp_path):
     )
 
 
-def test_load_config_uses_learning_project_defaults(monkeypatch):
+def test_load_config_uses_learning_project_defaults(monkeypatch, tmp_path):
     for key in [
         "LLM_BASE_URL",
         "LLM_API_KEY",
@@ -42,7 +42,7 @@ def test_load_config_uses_learning_project_defaults(monkeypatch):
     ]:
         monkeypatch.delenv(key, raising=False)
 
-    config = load_config()
+    config = load_config(env_file=tmp_path / "missing.env")
 
     assert config.llm_base_url == "https://dashscope.aliyuncs.com/compatible-mode/v1"
     assert config.llm_api_key == ""
@@ -64,17 +64,17 @@ def test_load_config_uses_learning_project_defaults(monkeypatch):
     ],
 )
 def test_load_config_rejects_invalid_chunk_settings(
-    monkeypatch, chunk_size, chunk_overlap
+    monkeypatch, tmp_path, chunk_size, chunk_overlap
 ):
     monkeypatch.setenv("CHUNK_SIZE", chunk_size)
     monkeypatch.setenv("CHUNK_OVERLAP", chunk_overlap)
 
     with pytest.raises(ValueError, match="CHUNK_SIZE and CHUNK_OVERLAP"):
-        load_config()
+        load_config(env_file=tmp_path / "missing.env")
 
 
-def test_load_config_rejects_invalid_top_k(monkeypatch):
+def test_load_config_rejects_invalid_top_k(monkeypatch, tmp_path):
     monkeypatch.setenv("TOP_K", "0")
 
     with pytest.raises(ValueError, match="TOP_K"):
-        load_config()
+        load_config(env_file=tmp_path / "missing.env")

@@ -1,0 +1,42 @@
+from pathlib import Path
+
+import pytest
+
+from rag_app.config import AppConfig
+from rag_app.embeddings import DeterministicEmbedding, OpenAICompatibleEmbedding
+from rag_app.runtime import create_embedding_model
+
+
+def _config(api_key: str = "secret") -> AppConfig:
+    return AppConfig(
+        llm_base_url="https://example.test/v1",
+        llm_api_key=api_key,
+        chat_model="qwen-flash",
+        embedding_model="text-embedding-v4",
+        chroma_dir=Path("data/chroma"),
+        chunk_size=800,
+        chunk_overlap=100,
+        top_k=4,
+    )
+
+
+def test_create_embedding_model_returns_real_embedding_by_default():
+    embedding = create_embedding_model(_config())
+
+    assert isinstance(embedding, OpenAICompatibleEmbedding)
+
+
+def test_create_embedding_model_can_return_deterministic_embedding():
+    embedding = create_embedding_model(_config(), mode="deterministic")
+
+    assert isinstance(embedding, DeterministicEmbedding)
+
+
+def test_create_embedding_model_requires_api_key_for_real_embedding():
+    with pytest.raises(ValueError, match="LLM_API_KEY is missing"):
+        create_embedding_model(_config(api_key=""), mode="real")
+
+
+def test_create_embedding_model_rejects_unknown_mode():
+    with pytest.raises(ValueError, match="Unknown embedding mode"):
+        create_embedding_model(_config(), mode="mystery")

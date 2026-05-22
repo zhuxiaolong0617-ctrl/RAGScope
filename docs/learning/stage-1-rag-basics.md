@@ -278,4 +278,47 @@ python scripts/chat_once.py "What is RAG?" --top-k 4 --debug
 
 The chat client is OpenAI-compatible. For Alibaba Cloud Model Studio / Qwen, the base URL and model are configured through `.env`.
 
-Important limitation: retrieval still uses `DeterministicEmbedding` in the CLI. That means the full chain can run, but semantic retrieval quality is not real yet. Real embedding API integration is the next necessary step before judging answer quality.
+Important limitation at this point: retrieval still uses `DeterministicEmbedding` in the CLI. That means the full chain can run, but semantic retrieval quality is not real yet. Real embedding API integration is the next necessary step before judging answer quality.
+
+## Block 9: Real Embedding API
+
+Now the project can call a real OpenAI-compatible embedding endpoint.
+
+This block adds:
+
+- `OpenAICompatibleEmbedding`: calls `/embeddings` and parses returned vectors.
+- `create_embedding_model()`: chooses either real provider embeddings or local deterministic embeddings.
+- `--embedding real|deterministic`: lets each CLI command choose the embedding mode.
+
+The real RAG retrieval flow is now:
+
+```text
+document chunks -> real embedding API -> Chroma
+question -> same real embedding API -> Chroma similarity search -> retrieved chunks
+```
+
+This matters because semantic retrieval only works when documents and questions live in the same vector space. If you ingest chunks with one embedding model and query with another, Chroma is comparing incompatible numbers. That is not the model being stupid; that is you feeding the database a ruler and asking it to behave like a thermometer.
+
+Use real embeddings:
+
+```bash
+python scripts/ingest.py --path data/raw --reset --embedding real
+python scripts/search_chunks.py "What is RAG?" --top-k 4 --embedding real
+python scripts/chat_once.py "What is RAG?" --top-k 4 --embedding real --debug
+```
+
+Use deterministic embeddings only for offline learning or tests:
+
+```bash
+python scripts/ingest.py --path data/raw --reset --embedding deterministic
+python scripts/search_chunks.py "What is RAG?" --top-k 4 --embedding deterministic
+```
+
+When you change embedding mode or embedding model, rebuild the vector store with `--reset`.
+
+What you should learn from this block:
+
+- Embedding is not an optional decoration in RAG. It decides what evidence gets retrieved.
+- The chat model and embedding model are different jobs.
+- Real API calls belong behind a small interface, so tests can mock HTTP and the CLI can stay simple.
+- Unit tests should not depend on provider uptime, API keys, or token cost. Use one small real API smoke test after local tests pass.

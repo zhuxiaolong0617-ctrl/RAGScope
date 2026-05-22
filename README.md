@@ -18,10 +18,11 @@ The project currently contains the first foundation block:
 - first RAG answer prompt template
 - document loading for Markdown, TXT, and PDF
 - fixed-size chunking
-- Chroma vector storage with test embeddings
-- local ingest command
-
-The next blocks will add retrieval, model generation, source citations, and command-line chat.
+- Chroma vector storage
+- local ingest and retrieval commands
+- prompt preview
+- OpenAI-compatible chat model calls
+- OpenAI-compatible embedding model calls
 
 ## Setup
 
@@ -55,7 +56,13 @@ Ingest documents into Chroma:
 python scripts/ingest.py --path data/raw --reset --save-chunks
 ```
 
-Current note: the ingest command uses `DeterministicEmbedding` for learning and local testing. It does not call the real model provider yet.
+By default, ingest uses the real embedding API configured in `.env`. For Alibaba Cloud Model Studio / Bailian, `.env.example` is configured for the OpenAI-compatible endpoint and `text-embedding-v4`.
+
+For offline learning tests that do not call the provider, use:
+
+```bash
+python scripts/ingest.py --path data/raw --reset --embedding deterministic
+```
 
 Search retrieved chunks without calling an LLM:
 
@@ -64,6 +71,8 @@ python scripts/search_chunks.py "What is RAG?" --top-k 4
 ```
 
 Use this before building answer generation. If retrieval is wrong, the final answer will be built on bad evidence.
+
+Important: use the same `--embedding` mode for ingest, search, prompt preview, and chat. If you ingest with `--embedding real`, search with `--embedding real`. If you change embedding models or modes, rebuild Chroma with `--reset`.
 
 Preview the full prompt before calling an LLM:
 
@@ -79,7 +88,7 @@ Ask one question with the chat model:
 python scripts/chat_once.py "What is RAG?" --top-k 4 --debug
 ```
 
-Current note: retrieval still uses `DeterministicEmbedding`, so this proves the answer generation chain works. Real semantic retrieval requires connecting the configured embedding API.
+This command retrieves chunks with the configured embedding model, assembles the prompt, calls the chat model, and prints sources.
 
 ## Important Directories
 

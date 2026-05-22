@@ -8,8 +8,8 @@ if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
 from rag_app.config import load_config
-from rag_app.embeddings import DeterministicEmbedding
 from rag_app.ingest import ingest_path
+from rag_app.runtime import create_embedding_model
 from rag_app.vectorstore import ChromaVectorStore
 
 
@@ -29,6 +29,12 @@ def main() -> None:
         default="rag_chunks",
         help="Chroma collection name.",
     )
+    parser.add_argument(
+        "--embedding",
+        choices=["real", "deterministic"],
+        default="real",
+        help="Embedding mode. Use deterministic only for offline learning tests.",
+    )
     args = parser.parse_args()
 
     config = load_config()
@@ -37,7 +43,7 @@ def main() -> None:
     if chunk_overlap is None:
         chunk_overlap = config.chunk_overlap
 
-    embedding = DeterministicEmbedding()
+    embedding = create_embedding_model(config, mode=args.embedding)
     store = ChromaVectorStore(
         persist_dir=config.chroma_dir,
         collection_name=args.collection,
@@ -59,7 +65,10 @@ def main() -> None:
     print(f"chunks: {summary.chunk_count}")
     print(f"collection: {args.collection}")
     print(f"chroma_dir: {config.chroma_dir}")
-    print("embedding: DeterministicEmbedding (learning/demo only)")
+    embedding_label = (
+        config.embedding_model if args.embedding == "real" else "local deterministic"
+    )
+    print(f"embedding: {args.embedding} ({embedding_label})")
 
 
 if __name__ == "__main__":

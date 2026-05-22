@@ -1,4 +1,7 @@
-from rag_app.embeddings import DeterministicEmbedding
+import httpx
+import pytest
+
+from rag_app.embeddings import DeterministicEmbedding, OpenAICompatibleEmbedding
 
 
 def test_deterministic_embedding_returns_fixed_dimension_vectors():
@@ -26,3 +29,67 @@ def test_deterministic_embedding_separates_different_texts():
     second = embedding.embed_query("rocket")
 
     assert first != second
+
+
+def test_openai_compatible_embedding_posts_documents_and_parses_vectors():
+    requests: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        return httpx.Response(
+            200,
+            json={
+                "data": [
+                    {"embedding": [0.1, 0.2]},
+                    {"embedding": [0.3, 0.4]},
+                ]
+            },
+        )
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    embedding = OpenAICompatibleEmbedding(
+        base_url="https://example.test/v1",
+        api_key="secret",
+        model="text-embedding-v4",
+        http_client=client,
+    )
+
+    vectors = embedding.embed_documents(["hello", "world"])
+
+    assert vectors == [[0.1, 0.2], [0.3, 0.4]]
+    assert str(requests[0].url) == "https://example.test/v1/embeddings"
+    assert requests[0].headers["authorization"] == "Bearer secret"
+    assert requests[0].read() == (
+        b'{"model":"text-embedding-v4","input":["hello","world"]}'
+    )
+
+
+def test_openai_compatible_embedding_embeds_single_query():
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"data": [{"embedding": [0.5, 0.6]}]})
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    embedding = OpenAICompatibleEmbedding(
+        base_url="https://example.test/v1/",
+        api_key="secret",
+        model="text-embedding-v4",
+        http_client=client,
+    )
+
+    assert embedding.embed_query("hello") == [0.5, 0.6]
+
+
+def test_openai_compatible_embedding_raises_for_api_errors():
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(401, json={"error": {"message": "bad key"}})
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    embedding = OpenAICompatibleEmbedding(
+        base_url="https://example.test/v1",
+        api_key="secret",
+        model="text-embedding-v4",
+        http_client=client,
+    )
+
+    with pytest.raises(RuntimeError, match="Embedding API request failed"):
+        embedding.embed_query("hello")

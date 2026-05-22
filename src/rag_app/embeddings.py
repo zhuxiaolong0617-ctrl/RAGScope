@@ -1,6 +1,8 @@
 from hashlib import sha256
 from typing import Protocol
 
+import httpx
+
 
 class EmbeddingModel(Protocol):
     def embed_documents(self, texts: list[str]) -> list[list[float]]:
@@ -29,3 +31,47 @@ class DeterministicEmbedding:
                     break
             digest = sha256(digest).digest()
         return values
+
+
+class OpenAICompatibleEmbedding:
+    def __init__(
+        self,
+        base_url: str,
+        api_key: str,
+        model: str,
+        http_client: httpx.Client | None = None,
+    ):
+        if not base_url:
+            raise ValueError("base_url is required.")
+        if not api_key:
+            raise ValueError("api_key is required.")
+        if not model:
+            raise ValueError("model is required.")
+        self.base_url = base_url.rstrip("/")
+        self.api_key = api_key
+        self.model = model
+        self.http_client = http_client or httpx.Client(timeout=30.0)
+
+    def embed_documents(self, texts: list[str]) -> list[list[float]]:
+        if not texts:
+            return []
+
+        response = self.http_client.post(
+            f"{self.base_url}/embeddings",
+            headers={
+                "Authorization": f"Bearer {self.api_key}",
+                "Content-Type": "application/json",
+            },
+            json={"model": self.model, "input": texts},
+        )
+        if response.status_code >= 400:
+            raise RuntimeError(
+                f"Embedding API request failed with status {response.status_code}: "
+                f"{response.text}"
+            )
+
+        payload = response.json()
+        return [item["embedding"] for item in payload["data"]]
+
+    def embed_query(self, text: str) -> list[float]:
+        return self.embed_documents([text])[0]
