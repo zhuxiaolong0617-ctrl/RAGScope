@@ -252,3 +252,30 @@ This command does not call an LLM. That is intentional.
 If the prompt contains bad context, missing sources, or confusing instructions, calling a chat model will only make the problem more expensive. Inspect the prompt before blaming the model.
 
 Prompt assembly also extracts source citations from retrieved chunks. These citations come from metadata created during document loading and preserved through chunking and vector storage.
+
+## Block 8: Chat Model and Answer Chain
+
+The answer chain connects:
+
+```text
+question -> retriever -> prompt assembly -> chat model -> answer + sources
+```
+
+The project now has two separate pieces:
+
+- `OpenAICompatibleChatModel`: sends a `/chat/completions` request to a model provider.
+- `answer_question()`: coordinates retrieval, prompt assembly, model generation, and source extraction.
+
+This separation matters. If the HTTP client breaks, it is a model API problem. If the prompt has bad context, it is a retrieval or assembly problem. If sources are missing, it is a metadata pipeline problem.
+
+Use this command for one question:
+
+```bash
+python scripts/chat_once.py "What is RAG?" --top-k 4 --debug
+```
+
+`--debug` prints retrieved chunks so you can inspect whether the model had good evidence.
+
+The chat client is OpenAI-compatible. For Alibaba Cloud Model Studio / Qwen, the base URL and model are configured through `.env`.
+
+Important limitation: retrieval still uses `DeterministicEmbedding` in the CLI. That means the full chain can run, but semantic retrieval quality is not real yet. Real embedding API integration is the next necessary step before judging answer quality.

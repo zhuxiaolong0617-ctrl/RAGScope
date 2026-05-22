@@ -73,6 +73,14 @@ python scripts/preview_prompt.py "What is RAG?" --top-k 4
 
 Use this to inspect the exact context and question that will be sent to the model.
 
+Ask one question with the chat model:
+
+```bash
+python scripts/chat_once.py "What is RAG?" --top-k 4 --debug
+```
+
+Current note: retrieval still uses `DeterministicEmbedding`, so this proves the answer generation chain works. Real semantic retrieval requires connecting the configured embedding API.
+
 ## Important Directories
 
 ```text
