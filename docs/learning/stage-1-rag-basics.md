@@ -141,3 +141,39 @@ When querying Chroma, the question is also embedded. Chroma compares the questio
 The returned `score` is a distance-like value from Chroma. Lower distance usually means a closer match when using cosine distance.
 
 Important rule: if you change the embedding model, rebuild the vector store. Different embedding models can produce different vector dimensions and semantic spaces. Reusing old vectors with a new embedding model is how you manufacture nonsense with confidence.
+
+## Block 5: Ingest Pipeline
+
+The ingest pipeline is the first real build step of the RAG system.
+
+It connects the earlier blocks:
+
+```text
+load documents -> split chunks -> embed chunks -> save to Chroma
+```
+
+The command is:
+
+```bash
+python scripts/ingest.py --path data/raw --reset --save-chunks
+```
+
+What happens:
+
+1. `load_documents()` reads Markdown, TXT, and PDF files.
+2. `split_documents()` turns documents into chunks.
+3. `EmbeddingModel` turns chunk text into vectors.
+4. `ChromaVectorStore` stores chunk text, embeddings, and metadata.
+5. Optional `chunks.jsonl` output lets you inspect what was stored.
+
+For now, the command uses `DeterministicEmbedding`. This is not a real semantic embedding model. It exists so the ingest pipeline can be tested and learned locally without API keys, network calls, or token costs.
+
+This is deliberate. A beginner mistake is to call a paid embedding API before understanding the pipeline. Then every bug costs money and confusion.
+
+The next step is retrieval:
+
+```text
+question -> query embedding -> Chroma search -> retrieved chunks
+```
+
+Only after retrieval works should the project call the chat model to generate answers.

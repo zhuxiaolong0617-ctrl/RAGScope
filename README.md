@@ -16,8 +16,12 @@ The project currently contains the first foundation block:
 - environment configuration template
 - tested configuration loader
 - first RAG answer prompt template
+- document loading for Markdown, TXT, and PDF
+- fixed-size chunking
+- Chroma vector storage with test embeddings
+- local ingest command
 
-The next blocks will add document loading, chunking, embeddings, Chroma storage, retrieval, and command-line chat.
+The next blocks will add retrieval, model generation, source citations, and command-line chat.
 
 ## Setup
 
@@ -38,6 +42,20 @@ Run tests:
 ```bash
 python -m pytest
 ```
+
+Inspect chunks before building the vector store:
+
+```bash
+python scripts/inspect_chunks.py --path data/raw --chunk-size 800 --chunk-overlap 100
+```
+
+Ingest documents into Chroma:
+
+```bash
+python scripts/ingest.py --path data/raw --reset --save-chunks
+```
+
+Current note: the ingest command uses `DeterministicEmbedding` for learning and local testing. It does not call the real model provider yet.
 
 ## Important Directories
 
