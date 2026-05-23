@@ -106,6 +106,14 @@ Compare several `top_k` values in one run:
 python scripts/evaluate_retrieval.py --top-k-values 1,2,4 --embedding real
 ```
 
+Evaluate final answer quality:
+
+```bash
+python scripts/evaluate_answers.py --top-k 4 --embedding real
+```
+
+This calls the chat model, so keep the evaluation set small and focused.
+
 ## Important Directories
 
 ```text

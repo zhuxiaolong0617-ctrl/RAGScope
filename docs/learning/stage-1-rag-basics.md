@@ -406,3 +406,52 @@ What you should learn from this block:
 - RAG quality needs evaluation cases, not vibes.
 - A hit at rank 3 is usable for generation, but weaker than a hit at rank 1.
 - Evaluation should come before reranking, query rewriting, or parameter tuning.
+
+## Block 11: Answer Evaluation
+
+Retrieval evaluation checks whether the right evidence is available. Answer evaluation checks whether the final answer uses that evidence correctly.
+
+The project now includes:
+
+```text
+data/examples/answer_eval.jsonl
+scripts/evaluate_answers.py
+```
+
+Each answer evaluation case contains:
+
+```json
+{
+  "question": "...",
+  "expected_answer_terms": ["..."],
+  "forbidden_terms": ["..."]
+}
+```
+
+Run:
+
+```bash
+python scripts/evaluate_answers.py --top-k 4 --embedding real
+```
+
+The script calls the full RAG answer chain and checks:
+
+- whether the answer contains required facts,
+- whether it includes bracket citations such as `[1]`,
+- whether it contains forbidden unsupported claims.
+
+Current real-document result:
+
+```text
+cases: 3
+passed: 3
+pass_rate: 1.00
+```
+
+This does not prove the whole system is universally correct. It proves these specific high-value questions are passing repeatable checks. That is the right level of humility for RAG work.
+
+What you should learn from this block:
+
+- The final answer needs its own evaluation; retrieval quality is necessary but not sufficient.
+- Deterministic checks are cheap and stable, so use them before introducing model-based judges.
+- Keep answer evaluation sets small at first, because each case calls the chat model.
