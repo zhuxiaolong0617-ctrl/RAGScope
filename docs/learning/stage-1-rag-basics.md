@@ -353,3 +353,52 @@ What you should learn from this block:
 - Real provider limits, such as batch size, must be handled in code.
 - Good RAG answers start with good chunk boundaries.
 - `top_k` retrieval can include the right evidence even when the best chunk is not ranked first. That is where reranking can help later.
+
+## Block 10C: Retrieval Evaluation
+
+Manual spot checks are not enough. If you only try one question and it works, you have learned almost nothing. You need a repeatable way to ask:
+
+```text
+For this question, did retrieval return the expected evidence?
+If yes, at what rank?
+```
+
+The project now includes a small JSONL evaluation file:
+
+```text
+data/examples/retrieval_eval.jsonl
+```
+
+Each line contains:
+
+```json
+{"question": "...", "expected_terms": ["...", "..."]}
+```
+
+Run:
+
+```bash
+python scripts/evaluate_retrieval.py --top-k 4 --embedding real
+```
+
+The script prints total cases, matched cases, hit rate, and the first rank where all expected terms appear in a retrieved chunk.
+
+Current real-document result:
+
+```text
+cases: 3
+matched: 3
+hit_rate: 1.00
+
+RAG入门安排在第几周？ -> rank 1
+第8周的主作品集项目是什么？ -> rank 3
+第10周需要准备哪些就业材料？ -> rank 2
+```
+
+This means the system can retrieve the needed evidence within `top_k=4`, but the best evidence is not always ranked first. That is the first honest signal that a reranker may be useful later.
+
+What you should learn from this block:
+
+- RAG quality needs evaluation cases, not vibes.
+- A hit at rank 3 is usable for generation, but weaker than a hit at rank 1.
+- Evaluation should come before reranking, query rewriting, or parameter tuning.

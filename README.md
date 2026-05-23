@@ -92,6 +92,14 @@ python scripts/chat_once.py "What is RAG?" --top-k 4 --debug
 
 This command retrieves chunks with the configured embedding model, assembles the prompt, calls the chat model, and prints sources.
 
+Evaluate retrieval quality with a small JSONL question set:
+
+```bash
+python scripts/evaluate_retrieval.py --top-k 4 --embedding real
+```
+
+Use this before changing retrieval settings. It reports whether the expected evidence appears in the retrieved chunks and at which rank.
+
 ## Important Directories
 
 ```text
