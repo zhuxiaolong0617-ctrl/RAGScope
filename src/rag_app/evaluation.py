@@ -24,6 +24,14 @@ class EvaluationResult:
     retrieved_chunks: list[RetrievedChunk]
 
 
+@dataclass(frozen=True)
+class EvaluationSummary:
+    total: int
+    matched: int
+    hit_rate: float
+    average_rank: float | None
+
+
 def evaluate_retrieval(
     retriever: RetrievalModel,
     cases: list[EvaluationCase],
@@ -50,6 +58,20 @@ def evaluate_retrieval(
             )
         )
     return results
+
+
+def summarize_results(results: list[EvaluationResult]) -> EvaluationSummary:
+    total = len(results)
+    matched_results = [result for result in results if result.matched]
+    matched = len(matched_results)
+    ranks = [result.rank for result in matched_results if result.rank is not None]
+    average_rank = sum(ranks) / len(ranks) if ranks else None
+    return EvaluationSummary(
+        total=total,
+        matched=matched,
+        hit_rate=matched / total if total else 0.0,
+        average_rank=average_rank,
+    )
 
 
 def _contains_all_terms(text: str, terms: list[str]) -> bool:

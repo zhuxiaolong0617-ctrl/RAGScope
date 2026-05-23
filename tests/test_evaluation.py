@@ -1,4 +1,4 @@
-from rag_app.evaluation import EvaluationCase, evaluate_retrieval
+from rag_app.evaluation import EvaluationCase, evaluate_retrieval, summarize_results
 from rag_app.types import RetrievedChunk
 
 
@@ -61,3 +61,35 @@ def test_evaluate_retrieval_reports_misses():
     assert results[0].matched is False
     assert results[0].rank is None
     assert results[0].matched_chunk is None
+
+
+def test_summarize_results_reports_hit_rate_and_average_rank():
+    retriever = FakeRetriever(
+        {
+            "question one": [
+                RetrievedChunk(text="target one", metadata={}, score=0.1),
+            ],
+            "question two": [
+                RetrievedChunk(text="wrong", metadata={}, score=0.1),
+                RetrievedChunk(text="target two", metadata={}, score=0.2),
+            ],
+            "question three": [
+                RetrievedChunk(text="wrong", metadata={}, score=0.1),
+            ],
+        }
+    )
+    results = evaluate_retrieval(
+        retriever,
+        [
+            EvaluationCase(question="question one", expected_terms=["target one"]),
+            EvaluationCase(question="question two", expected_terms=["target two"]),
+            EvaluationCase(question="question three", expected_terms=["missing"]),
+        ],
+    )
+
+    summary = summarize_results(results)
+
+    assert summary.total == 3
+    assert summary.matched == 2
+    assert summary.hit_rate == 2 / 3
+    assert summary.average_rank == 1.5

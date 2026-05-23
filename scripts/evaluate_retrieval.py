@@ -9,7 +9,7 @@ if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
 from rag_app.config import load_config
-from rag_app.evaluation import EvaluationCase, evaluate_retrieval
+from rag_app.evaluation import EvaluationCase, evaluate_retrieval, summarize_results
 from rag_app.retriever import Retriever
 from rag_app.runtime import create_embedding_model
 from rag_app.vectorstore import ChromaVectorStore
@@ -23,6 +23,11 @@ def main() -> None:
         help="JSONL file with question and expected_terms fields.",
     )
     parser.add_argument("--top-k", type=int, default=None)
+    parser.add_argument(
+        "--top-k-values",
+        default=None,
+        help="Comma-separated top-k values for comparison, for example: 1,2,4.",
+    )
     parser.add_argument("--collection", default="rag_chunks")
     parser.add_argument(
         "--embedding",
@@ -33,7 +38,7 @@ def main() -> None:
     args = parser.parse_args()
 
     config = load_config()
-    top_k = args.top_k or config.top_k
+    top_k_values = _top_k_values(args.top_k_values, args.top_k, config.top_k)
     cases = _load_cases(Path(args.cases))
 
     store = ChromaVectorStore(
@@ -41,26 +46,12 @@ def main() -> None:
         collection_name=args.collection,
         embedding_model=create_embedding_model(config, mode=args.embedding),
     )
-    retriever = Retriever(store=store, top_k=top_k)
-    results = evaluate_retrieval(retriever, cases)
-
-    matched_count = sum(1 for result in results if result.matched)
-    total = len(results)
-    print(f"cases: {total}")
-    print(f"matched: {matched_count}")
-    print(f"hit_rate: {matched_count / total:.2f}" if total else "hit_rate: 0.00")
-    print(f"top_k: {top_k}")
-    print(f"embedding: {args.embedding}")
-    print()
-
-    for index, result in enumerate(results, start=1):
-        status = "HIT" if result.matched else "MISS"
-        print(f"[{index}] {status} rank={result.rank} question={result.case.question}")
-        print(f"    expected_terms: {', '.join(result.case.expected_terms)}")
-        if result.matched_chunk is not None:
-            source = result.matched_chunk.metadata.get("source")
-            chunk_index = result.matched_chunk.metadata.get("chunk_index")
-            print(f"    matched_chunk: source={source} chunk={chunk_index}")
+    for run_index, top_k in enumerate(top_k_values, start=1):
+        retriever = Retriever(store=store, top_k=top_k)
+        results = evaluate_retrieval(retriever, cases)
+        _print_results(results, top_k=top_k, embedding=args.embedding)
+        if run_index < len(top_k_values):
+            print()
 
 
 def _load_cases(path: Path) -> list[EvaluationCase]:
@@ -77,6 +68,39 @@ def _load_cases(path: Path) -> list[EvaluationCase]:
                 )
             )
     return cases
+
+
+def _top_k_values(raw_values: str | None, top_k: int | None, default: int) -> list[int]:
+    if raw_values:
+        values = [int(value.strip()) for value in raw_values.split(",") if value.strip()]
+    else:
+        values = [top_k or default]
+    if not values or any(value <= 0 for value in values):
+        raise ValueError("top-k values must be positive integers.")
+    return values
+
+
+def _print_results(results, *, top_k: int, embedding: str) -> None:
+    summary = summarize_results(results)
+    print(f"cases: {summary.total}")
+    print(f"matched: {summary.matched}")
+    print(f"hit_rate: {summary.hit_rate:.2f}")
+    average_rank = (
+        f"{summary.average_rank:.2f}" if summary.average_rank is not None else "n/a"
+    )
+    print(f"average_rank: {average_rank}")
+    print(f"top_k: {top_k}")
+    print(f"embedding: {embedding}")
+    print()
+
+    for index, result in enumerate(results, start=1):
+        status = "HIT" if result.matched else "MISS"
+        print(f"[{index}] {status} rank={result.rank} question={result.case.question}")
+        print(f"    expected_terms: {', '.join(result.case.expected_terms)}")
+        if result.matched_chunk is not None:
+            source = result.matched_chunk.metadata.get("source")
+            chunk_index = result.matched_chunk.metadata.get("chunk_index")
+            print(f"    matched_chunk: source={source} chunk={chunk_index}")
 
 
 if __name__ == "__main__":

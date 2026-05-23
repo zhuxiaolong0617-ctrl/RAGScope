@@ -100,6 +100,12 @@ python scripts/evaluate_retrieval.py --top-k 4 --embedding real
 
 Use this before changing retrieval settings. It reports whether the expected evidence appears in the retrieved chunks and at which rank.
 
+Compare several `top_k` values in one run:
+
+```bash
+python scripts/evaluate_retrieval.py --top-k-values 1,2,4 --embedding real
+```
+
 ## Important Directories
 
 ```text

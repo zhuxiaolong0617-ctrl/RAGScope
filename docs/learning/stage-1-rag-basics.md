@@ -383,16 +383,20 @@ python scripts/evaluate_retrieval.py --top-k 4 --embedding real
 
 The script prints total cases, matched cases, hit rate, and the first rank where all expected terms appear in a retrieved chunk.
 
+To compare multiple retrieval depths:
+
+```bash
+python scripts/evaluate_retrieval.py --top-k-values 1,2,4 --embedding real
+```
+
+This reports `average_rank` as well as hit rate. A higher hit rate with a worse average rank means the system is finding the answer only after looking at more chunks.
+
 Current real-document result:
 
 ```text
-cases: 3
-matched: 3
-hit_rate: 1.00
-
-RAG入门安排在第几周？ -> rank 1
-第8周的主作品集项目是什么？ -> rank 3
-第10周需要准备哪些就业材料？ -> rank 2
+top_k=1 -> hit_rate 0.33, average_rank 1.00
+top_k=2 -> hit_rate 0.67, average_rank 1.50
+top_k=4 -> hit_rate 1.00, average_rank 2.00
 ```
 
 This means the system can retrieve the needed evidence within `top_k=4`, but the best evidence is not always ranked first. That is the first honest signal that a reranker may be useful later.
