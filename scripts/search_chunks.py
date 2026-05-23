@@ -9,7 +9,7 @@ if str(SRC_DIR) not in sys.path:
 
 from rag_app.config import load_config
 from rag_app.retriever import Retriever
-from rag_app.runtime import create_embedding_model
+from rag_app.runtime import create_embedding_model, create_reranker
 from rag_app.vectorstore import ChromaVectorStore
 
 
@@ -25,6 +25,12 @@ def main() -> None:
         default="real",
         help="Embedding mode. Must match the mode used during ingest.",
     )
+    parser.add_argument(
+        "--rerank",
+        choices=["none", "keyword"],
+        default="none",
+        help="Optional reranking mode for retrieved chunks.",
+    )
     args = parser.parse_args()
 
     config = load_config()
@@ -34,12 +40,17 @@ def main() -> None:
         collection_name=args.collection,
         embedding_model=create_embedding_model(config, mode=args.embedding),
     )
-    retriever = Retriever(store=store, top_k=top_k)
+    retriever = Retriever(
+        store=store,
+        top_k=top_k,
+        reranker=create_reranker(args.rerank),
+    )
     results = retriever.retrieve(args.question)
 
     print(f"question: {args.question}")
     print(f"top_k: {top_k}")
     print(f"embedding: {args.embedding}")
+    print(f"rerank: {args.rerank}")
     print(f"results: {len(results)}")
     print()
 
@@ -47,8 +58,12 @@ def main() -> None:
         source = chunk.metadata.get("source")
         page = chunk.metadata.get("page")
         chunk_index = chunk.metadata.get("chunk_index")
+        rerank_score = chunk.metadata.get("rerank_score")
         preview = chunk.text.replace("\n", " ")[: args.preview]
-        print(f"[{index}] score={chunk.score:.4f} source={source} page={page} chunk={chunk_index}")
+        score_text = f"score={chunk.score:.4f}"
+        if rerank_score is not None:
+            score_text += f" rerank_score={rerank_score:.4f}"
+        print(f"[{index}] {score_text} source={source} page={page} chunk={chunk_index}")
         print(f"    {preview}")
 
 

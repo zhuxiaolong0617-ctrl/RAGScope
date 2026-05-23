@@ -8,14 +8,29 @@ class QueryableVectorStore(Protocol):
         raise NotImplementedError
 
 
+class Reranker(Protocol):
+    def rerank(self, question: str, chunks: list[RetrievedChunk]) -> list[RetrievedChunk]:
+        raise NotImplementedError
+
+
 class Retriever:
-    def __init__(self, *, store: QueryableVectorStore, top_k: int):
+    def __init__(
+        self,
+        *,
+        store: QueryableVectorStore,
+        top_k: int,
+        reranker: Reranker | None = None,
+    ):
         if top_k <= 0:
             raise ValueError("top_k must be greater than 0.")
         self.store = store
         self.top_k = top_k
+        self.reranker = reranker
 
     def retrieve(self, question: str) -> list[RetrievedChunk]:
         if not question.strip():
             raise ValueError("question must not be blank.")
-        return self.store.query(question, top_k=self.top_k)
+        chunks = self.store.query(question, top_k=self.top_k)
+        if self.reranker is None:
+            return chunks
+        return self.reranker.rerank(question, chunks)

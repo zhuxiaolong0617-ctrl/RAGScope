@@ -10,7 +10,7 @@ if str(SRC_DIR) not in sys.path:
 from rag_app.config import load_config
 from rag_app.generator import assemble_prompt, extract_sources
 from rag_app.retriever import Retriever
-from rag_app.runtime import create_embedding_model
+from rag_app.runtime import create_embedding_model, create_reranker
 from rag_app.vectorstore import ChromaVectorStore
 
 
@@ -26,6 +26,12 @@ def main() -> None:
         default="real",
         help="Embedding mode. Must match the mode used during ingest.",
     )
+    parser.add_argument(
+        "--rerank",
+        choices=["none", "keyword"],
+        default="none",
+        help="Optional reranking mode for retrieved chunks.",
+    )
     args = parser.parse_args()
 
     config = load_config()
@@ -35,7 +41,11 @@ def main() -> None:
         collection_name=args.collection,
         embedding_model=create_embedding_model(config, mode=args.embedding),
     )
-    retriever = Retriever(store=store, top_k=top_k)
+    retriever = Retriever(
+        store=store,
+        top_k=top_k,
+        reranker=create_reranker(args.rerank),
+    )
     chunks = retriever.retrieve(args.question)
     prompt = assemble_prompt(
         question=args.question,

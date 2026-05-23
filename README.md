@@ -106,6 +106,12 @@ Compare several `top_k` values in one run:
 python scripts/evaluate_retrieval.py --top-k-values 1,2,4 --embedding real
 ```
 
+Compare retrieval with keyword reranking:
+
+```bash
+python scripts/evaluate_retrieval.py --top-k 4 --embedding real --rerank keyword
+```
+
 Evaluate final answer quality:
 
 ```bash

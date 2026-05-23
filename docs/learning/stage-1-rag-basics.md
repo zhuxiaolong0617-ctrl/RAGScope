@@ -455,3 +455,46 @@ What you should learn from this block:
 - The final answer needs its own evaluation; retrieval quality is necessary but not sufficient.
 - Deterministic checks are cheap and stable, so use them before introducing model-based judges.
 - Keep answer evaluation sets small at first, because each case calls the chat model.
+
+## Block 12: Keyword Reranking
+
+The vector store retrieves candidate chunks by embedding similarity. Sometimes the right chunk is present, but not ranked first.
+
+In the current evaluation set, the question:
+
+```text
+第8周的主作品集项目是什么？
+```
+
+found the right chunk at rank 3 without reranking. That is usable, but not ideal. The model had to look past two weaker chunks before seeing the best evidence.
+
+This block adds a transparent keyword reranker:
+
+```text
+vector search top-k candidates -> keyword rerank -> prompt context
+```
+
+Run:
+
+```bash
+python scripts/evaluate_retrieval.py --top-k 4 --embedding real --rerank keyword
+```
+
+Current comparison:
+
+```text
+without rerank: hit_rate 1.00, average_rank 2.00
+keyword rerank: hit_rate 1.00, average_rank 1.33
+```
+
+The `第8周` question moved from rank 3 to rank 1.
+
+The reranker is deliberately simple. It compares lexical features from the question and chunk text, then stores a `rerank_score` in chunk metadata. This makes it easy to inspect why a chunk moved.
+
+Important limitation: reranking only reorders chunks already retrieved by vector search. If the correct chunk is not in `top_k`, this reranker cannot recover it.
+
+What you should learn from this block:
+
+- Reranking improves precision inside the candidate set.
+- It does not solve recall failure.
+- A simple transparent baseline is useful before buying or integrating a black-box rerank API.

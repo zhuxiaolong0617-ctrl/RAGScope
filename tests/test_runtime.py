@@ -4,7 +4,8 @@ import pytest
 
 from rag_app.config import AppConfig
 from rag_app.embeddings import DeterministicEmbedding, OpenAICompatibleEmbedding
-from rag_app.runtime import create_embedding_model
+from rag_app.reranker import KeywordReranker
+from rag_app.runtime import create_embedding_model, create_reranker
 
 
 def _config(api_key: str = "secret") -> AppConfig:
@@ -40,3 +41,16 @@ def test_create_embedding_model_requires_api_key_for_real_embedding():
 def test_create_embedding_model_rejects_unknown_mode():
     with pytest.raises(ValueError, match="Unknown embedding mode"):
         create_embedding_model(_config(), mode="mystery")
+
+
+def test_create_reranker_returns_none_by_default():
+    assert create_reranker() is None
+
+
+def test_create_reranker_can_return_keyword_reranker():
+    assert isinstance(create_reranker("keyword"), KeywordReranker)
+
+
+def test_create_reranker_rejects_unknown_mode():
+    with pytest.raises(ValueError, match="Unknown rerank mode"):
+        create_reranker("mystery")

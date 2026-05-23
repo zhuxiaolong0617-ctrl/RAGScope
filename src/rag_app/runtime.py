@@ -4,6 +4,8 @@ from rag_app.embeddings import (
     EmbeddingModel,
     OpenAICompatibleEmbedding,
 )
+from rag_app.reranker import KeywordReranker
+from rag_app.retriever import Reranker
 
 
 def create_embedding_model(config: AppConfig, mode: str = "real") -> EmbeddingModel:
@@ -18,3 +20,11 @@ def create_embedding_model(config: AppConfig, mode: str = "real") -> EmbeddingMo
             model=config.embedding_model,
         )
     raise ValueError(f"Unknown embedding mode: {mode}")
+
+
+def create_reranker(mode: str = "none") -> Reranker | None:
+    if mode == "none":
+        return None
+    if mode == "keyword":
+        return KeywordReranker()
+    raise ValueError(f"Unknown rerank mode: {mode}")

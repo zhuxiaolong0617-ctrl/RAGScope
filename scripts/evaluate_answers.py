@@ -13,7 +13,7 @@ from rag_app.evaluation import AnswerEvaluationCase, evaluate_answers
 from rag_app.llm import OpenAICompatibleChatModel
 from rag_app.qa import AnswerResult, answer_question
 from rag_app.retriever import Retriever
-from rag_app.runtime import create_embedding_model
+from rag_app.runtime import create_embedding_model, create_reranker
 from rag_app.vectorstore import ChromaVectorStore
 
 
@@ -45,6 +45,12 @@ def main() -> None:
         default="real",
         help="Embedding mode. Must match the mode used during ingest.",
     )
+    parser.add_argument(
+        "--rerank",
+        choices=["none", "keyword"],
+        default="none",
+        help="Optional reranking mode for retrieved chunks.",
+    )
     args = parser.parse_args()
 
     config = load_config()
@@ -58,7 +64,11 @@ def main() -> None:
         collection_name=args.collection,
         embedding_model=create_embedding_model(config, mode=args.embedding),
     )
-    retriever = Retriever(store=store, top_k=top_k)
+    retriever = Retriever(
+        store=store,
+        top_k=top_k,
+        reranker=create_reranker(args.rerank),
+    )
     chat_model = OpenAICompatibleChatModel(
         base_url=config.llm_base_url,
         api_key=config.llm_api_key,
@@ -74,6 +84,7 @@ def main() -> None:
     print(f"pass_rate: {passed_count / total:.2f}" if total else "pass_rate: 0.00")
     print(f"top_k: {top_k}")
     print(f"embedding: {args.embedding}")
+    print(f"rerank: {args.rerank}")
     print()
 
     for index, result in enumerate(results, start=1):

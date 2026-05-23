@@ -11,7 +11,7 @@ if str(SRC_DIR) not in sys.path:
 from rag_app.config import load_config
 from rag_app.evaluation import EvaluationCase, evaluate_retrieval, summarize_results
 from rag_app.retriever import Retriever
-from rag_app.runtime import create_embedding_model
+from rag_app.runtime import create_embedding_model, create_reranker
 from rag_app.vectorstore import ChromaVectorStore
 
 
@@ -35,6 +35,12 @@ def main() -> None:
         default="real",
         help="Embedding mode. Must match the mode used during ingest.",
     )
+    parser.add_argument(
+        "--rerank",
+        choices=["none", "keyword"],
+        default="none",
+        help="Optional reranking mode for retrieved chunks.",
+    )
     args = parser.parse_args()
 
     config = load_config()
@@ -47,9 +53,18 @@ def main() -> None:
         embedding_model=create_embedding_model(config, mode=args.embedding),
     )
     for run_index, top_k in enumerate(top_k_values, start=1):
-        retriever = Retriever(store=store, top_k=top_k)
+        retriever = Retriever(
+            store=store,
+            top_k=top_k,
+            reranker=create_reranker(args.rerank),
+        )
         results = evaluate_retrieval(retriever, cases)
-        _print_results(results, top_k=top_k, embedding=args.embedding)
+        _print_results(
+            results,
+            top_k=top_k,
+            embedding=args.embedding,
+            rerank=args.rerank,
+        )
         if run_index < len(top_k_values):
             print()
 
@@ -80,7 +95,7 @@ def _top_k_values(raw_values: str | None, top_k: int | None, default: int) -> li
     return values
 
 
-def _print_results(results, *, top_k: int, embedding: str) -> None:
+def _print_results(results, *, top_k: int, embedding: str, rerank: str) -> None:
     summary = summarize_results(results)
     print(f"cases: {summary.total}")
     print(f"matched: {summary.matched}")
@@ -91,6 +106,7 @@ def _print_results(results, *, top_k: int, embedding: str) -> None:
     print(f"average_rank: {average_rank}")
     print(f"top_k: {top_k}")
     print(f"embedding: {embedding}")
+    print(f"rerank: {rerank}")
     print()
 
     for index, result in enumerate(results, start=1):
