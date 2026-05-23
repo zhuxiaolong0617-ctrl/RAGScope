@@ -101,6 +101,10 @@ chunk_overlap = 100
 
 The splitter keeps original metadata and adds chunk metadata. This is important because the final answer needs to cite where each retrieved chunk came from.
 
+For paragraph-based documents such as DOCX files, the splitter now prefers paragraph-aware chunks. It keeps neighboring paragraphs together when possible and starts a new chunk at section headings such as `三、第1周` or `七、第5周`.
+
+This matters because structured learning plans often store the answer in the relationship between a heading and the lines below it. If `七、第5周` is in one chunk and `周五：RAG入门` is in another chunk, the retriever may find the activity but lose the week label. That is not a model intelligence problem; that is bad evidence packaging.
+
 Use this command to inspect chunking before building embeddings:
 
 ```bash
@@ -290,6 +294,7 @@ This block adds:
 - `OpenAICompatibleEmbedding`: calls `/embeddings` and parses returned vectors.
 - `create_embedding_model()`: chooses either real provider embeddings or local deterministic embeddings.
 - `--embedding real|deterministic`: lets each CLI command choose the embedding mode.
+- Embedding requests are batched so provider limits, such as maximum input count per request, do not break ingest.
 
 The real RAG retrieval flow is now:
 
@@ -323,3 +328,28 @@ What you should learn from this block:
 - The chat model and embedding model are different jobs.
 - Real API calls belong behind a small interface, so tests can mock HTTP and the CLI can stay simple.
 - Unit tests should not depend on provider uptime, API keys, or token cost. Use one small real API smoke test after local tests pass.
+
+## Block 10: Real Document Quality Pass
+
+After adding DOCX support and real embeddings, the project was tested with a real Word document:
+
+```text
+AI双证书10周学习方案.docx
+```
+
+The first inspection exposed a boring but important fact: unsupported files produce zero documents and zero chunks. RAG does not learn from files it cannot load.
+
+After DOCX loading and paragraph-aware splitting, the document produced structured chunks. For example, the chunk for `七、第5周：模型应用与API能力` now keeps `周五：RAG入门` in the same chunk, so the system can answer:
+
+```text
+RAG入门安排在第5周 [1]。
+```
+
+The prompt was also tightened to require bracket citations like `[1]`. This prevents the model from copying raw metadata lines into the answer.
+
+What you should learn from this block:
+
+- Always inspect chunks before judging answer quality.
+- Real provider limits, such as batch size, must be handled in code.
+- Good RAG answers start with good chunk boundaries.
+- `top_k` retrieval can include the right evidence even when the best chunk is not ranked first. That is where reranking can help later.

@@ -1,5 +1,6 @@
 import httpx
 import pytest
+import json
 
 from rag_app.embeddings import DeterministicEmbedding, OpenAICompatibleEmbedding
 
@@ -62,6 +63,39 @@ def test_openai_compatible_embedding_posts_documents_and_parses_vectors():
     assert requests[0].read() == (
         b'{"model":"text-embedding-v4","input":["hello","world"]}'
     )
+
+
+def test_openai_compatible_embedding_batches_document_requests():
+    request_bodies: list[bytes] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = request.read()
+        request_bodies.append(body)
+        payload = json.loads(body)
+        offset = len(request_bodies) * 10
+        embeddings = [[float(offset + index)] for index, _ in enumerate(payload["input"])]
+        return httpx.Response(
+            200,
+            json={"data": [{"embedding": vector} for vector in embeddings]},
+        )
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    embedding = OpenAICompatibleEmbedding(
+        base_url="https://example.test/v1",
+        api_key="secret",
+        model="text-embedding-v4",
+        batch_size=10,
+        http_client=client,
+    )
+
+    vectors = embedding.embed_documents([f"text {index}" for index in range(12)])
+
+    assert len(request_bodies) == 2
+    assert b'"text 9"' in request_bodies[0]
+    assert b'"text 10"' not in request_bodies[0]
+    assert b'"text 10"' in request_bodies[1]
+    assert vectors[:2] == [[10.0], [11.0]]
+    assert vectors[-2:] == [[20.0], [21.0]]
 
 
 def test_openai_compatible_embedding_embeds_single_query():

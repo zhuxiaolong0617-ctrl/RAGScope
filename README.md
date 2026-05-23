@@ -17,7 +17,7 @@ The project currently contains the first foundation block:
 - tested configuration loader
 - first RAG answer prompt template
 - document loading for Markdown, TXT, PDF, and DOCX
-- fixed-size chunking
+- fixed-size and paragraph-aware chunking
 - Chroma vector storage
 - local ingest and retrieval commands
 - prompt preview
@@ -81,6 +81,8 @@ python scripts/preview_prompt.py "What is RAG?" --top-k 4
 ```
 
 Use this to inspect the exact context and question that will be sent to the model.
+
+Answers should cite retrieved context with bracket citations such as `[1]`. Use `--debug` on `chat_once.py` to map those brackets back to retrieved chunks.
 
 Ask one question with the chat model:
 

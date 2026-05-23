@@ -26,6 +26,20 @@ def test_assemble_context_formats_chunks_with_sources():
     assert "Embedding turns text into vectors." in context
 
 
+def test_assemble_context_labels_sources_for_bracket_citations():
+    chunks = [
+        RetrievedChunk(
+            text="RAG retrieves evidence.",
+            metadata={"source": "rag.md", "page": None, "chunk_index": 0},
+            score=0.12,
+        )
+    ]
+
+    context = assemble_context(chunks)
+
+    assert context.startswith("[1] ")
+
+
 def test_assemble_context_marks_empty_retrieval():
     assert assemble_context([]) == "No retrieved context."
 
@@ -51,6 +65,21 @@ def test_assemble_prompt_fills_template_context_and_question(tmp_path):
     assert "What does a retriever do?" in prompt
     assert "{context}" not in prompt
     assert "{question}" not in prompt
+
+
+def test_default_prompt_requires_bracket_citations():
+    prompt = assemble_prompt(
+        question="What is RAG?",
+        chunks=[
+            RetrievedChunk(
+                text="RAG retrieves evidence before answering.",
+                metadata={"source": "rag.md", "page": None, "chunk_index": 0},
+                score=0.1,
+            )
+        ],
+    )
+
+    assert "Use citations like [1]" in prompt
 
 
 def test_extract_sources_deduplicates_sources_in_order():
