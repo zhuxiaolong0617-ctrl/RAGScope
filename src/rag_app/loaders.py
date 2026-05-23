@@ -7,9 +7,14 @@ try:
 except ImportError:  # pragma: no cover - exercised only when dependency is absent.
     PdfReader = None
 
+try:
+    from docx import Document as DocxDocument
+except ImportError:  # pragma: no cover - exercised only when dependency is absent.
+    DocxDocument = None
+
 
 SUPPORTED_TEXT_SUFFIXES = {".md", ".txt"}
-SUPPORTED_SUFFIXES = SUPPORTED_TEXT_SUFFIXES | {".pdf"}
+SUPPORTED_SUFFIXES = SUPPORTED_TEXT_SUFFIXES | {".pdf", ".docx"}
 
 
 def load_documents(path: str | Path) -> list[Document]:
@@ -35,6 +40,8 @@ def _load_file(path: Path) -> list[Document]:
         return _load_text_file(path)
     if path.suffix.lower() == ".pdf":
         return _load_pdf_file(path)
+    if path.suffix.lower() == ".docx":
+        return _load_docx_file(path)
     raise ValueError(f"Unsupported document type: {path.suffix}")
 
 
@@ -62,6 +69,21 @@ def _load_pdf_file(path: Path) -> list[Document]:
             )
         )
     return documents
+
+
+def _load_docx_file(path: Path) -> list[Document]:
+    if DocxDocument is None:
+        raise RuntimeError("DOCX loading requires the python-docx package.")
+
+    docx = DocxDocument(str(path))
+    paragraphs = [paragraph.text.strip() for paragraph in docx.paragraphs]
+    text = "\n\n".join(paragraph for paragraph in paragraphs if paragraph)
+    return [
+        Document(
+            text=text,
+            metadata=_base_metadata(path, page=None),
+        )
+    ]
 
 
 def _base_metadata(path: Path, page: int | None) -> dict[str, object]:

@@ -48,6 +48,40 @@ def test_load_markdown_file_as_single_document(tmp_path):
     assert documents[0].metadata["page"] is None
 
 
+def test_load_docx_file_as_single_document(tmp_path, monkeypatch):
+    source = tmp_path / "plan.docx"
+    source.write_bytes(b"fake docx content for loader test")
+
+    class FakeParagraph:
+        def __init__(self, text):
+            self.text = text
+
+    class FakeDocxDocument:
+        def __init__(self, path):
+            assert path == str(source)
+            self.paragraphs = [
+                FakeParagraph("Week 1: RAG basics"),
+                FakeParagraph("   "),
+                FakeParagraph("Week 2: embeddings"),
+            ]
+
+    monkeypatch.setattr("rag_app.loaders.DocxDocument", FakeDocxDocument, raising=False)
+
+    documents = load_documents(source)
+
+    assert documents == [
+        Document(
+            text="Week 1: RAG basics\n\nWeek 2: embeddings",
+            metadata={
+                "source": str(source),
+                "file_name": "plan.docx",
+                "file_type": "docx",
+                "page": None,
+            },
+        )
+    ]
+
+
 def test_load_directory_reads_supported_files_in_stable_order(tmp_path):
     (tmp_path / "b.txt").write_text("second", encoding="utf-8")
     (tmp_path / "a.md").write_text("first", encoding="utf-8")

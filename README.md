@@ -16,7 +16,7 @@ The project currently contains the first foundation block:
 - environment configuration template
 - tested configuration loader
 - first RAG answer prompt template
-- document loading for Markdown, TXT, and PDF
+- document loading for Markdown, TXT, PDF, and DOCX
 - fixed-size chunking
 - Chroma vector storage
 - local ingest and retrieval commands
