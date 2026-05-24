@@ -8,6 +8,12 @@ Stage 1 focuses on a local command-line baseline:
 source documents -> chunks -> embeddings -> Chroma -> retriever -> prompt -> answer with sources
 ```
 
+For the practical step-by-step operating guide, read:
+
+```text
+docs/learning/stage-1-runbook.md
+```
+
 ## Current Status
 
 The project currently contains the first foundation block:
@@ -125,6 +131,12 @@ Current learning-project evaluation baseline:
 ```bash
 python scripts/evaluate_retrieval.py --top-k 8 --embedding real --rerank keyword --rewrite rule
 python scripts/evaluate_answers.py --top-k 8 --embedding real --rerank keyword --rewrite rule
+```
+
+Recommended one-off question command:
+
+```bash
+python scripts/chat_once.py "第8周的主作品集项目是什么？" --top-k 8 --embedding real --rerank keyword --rewrite rule --debug
 ```
 
 ## Important Directories
