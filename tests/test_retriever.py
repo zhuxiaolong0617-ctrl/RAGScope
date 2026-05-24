@@ -29,6 +29,15 @@ class FakeReranker:
         return list(reversed(chunks))
 
 
+class FakeRewriter:
+    def __init__(self):
+        self.calls = []
+
+    def rewrite(self, question):
+        self.calls.append(question)
+        return f"rewritten: {question}"
+
+
 def test_retriever_returns_chunks_from_vector_store():
     store = FakeVectorStore()
     retriever = Retriever(store=store, top_k=3)
@@ -58,6 +67,28 @@ def test_retriever_can_rerank_chunks():
 
     assert reranker.calls == [("What is RAG?", chunks)]
     assert [chunk.text for chunk in results] == ["second", "first"]
+
+
+def test_retriever_can_rewrite_question_before_query_and_rerank():
+    chunks = [
+        RetrievedChunk(text="first", metadata={"chunk_index": 1}, score=0.1),
+        RetrievedChunk(text="second", metadata={"chunk_index": 2}, score=0.2),
+    ]
+    store = FakeVectorStore(chunks=chunks)
+    reranker = FakeReranker()
+    rewriter = FakeRewriter()
+    retriever = Retriever(
+        store=store,
+        top_k=3,
+        reranker=reranker,
+        query_rewriter=rewriter,
+    )
+
+    retriever.retrieve("original question")
+
+    assert rewriter.calls == ["original question"]
+    assert store.calls == [("rewritten: original question", 3)]
+    assert reranker.calls == [("rewritten: original question", chunks)]
 
 
 def test_retriever_rejects_invalid_top_k():

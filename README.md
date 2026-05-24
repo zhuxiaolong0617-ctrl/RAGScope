@@ -123,8 +123,8 @@ This calls the chat model, so keep the evaluation set small and focused.
 Current learning-project evaluation baseline:
 
 ```bash
-python scripts/evaluate_retrieval.py --top-k 8 --embedding real --rerank keyword
-python scripts/evaluate_answers.py --top-k 8 --embedding real --rerank keyword
+python scripts/evaluate_retrieval.py --top-k 8 --embedding real --rerank keyword --rewrite rule
+python scripts/evaluate_answers.py --top-k 8 --embedding real --rerank keyword --rewrite rule
 ```
 
 ## Important Directories

@@ -5,7 +5,8 @@ import pytest
 from rag_app.config import AppConfig
 from rag_app.embeddings import DeterministicEmbedding, OpenAICompatibleEmbedding
 from rag_app.reranker import KeywordReranker
-from rag_app.runtime import create_embedding_model, create_reranker
+from rag_app.rewriter import RuleBasedQueryRewriter
+from rag_app.runtime import create_embedding_model, create_reranker, create_query_rewriter
 
 
 def _config(api_key: str = "secret") -> AppConfig:
@@ -54,3 +55,16 @@ def test_create_reranker_can_return_keyword_reranker():
 def test_create_reranker_rejects_unknown_mode():
     with pytest.raises(ValueError, match="Unknown rerank mode"):
         create_reranker("mystery")
+
+
+def test_create_query_rewriter_returns_none_by_default():
+    assert create_query_rewriter() is None
+
+
+def test_create_query_rewriter_can_return_rule_based_rewriter():
+    assert isinstance(create_query_rewriter("rule"), RuleBasedQueryRewriter)
+
+
+def test_create_query_rewriter_rejects_unknown_mode():
+    with pytest.raises(ValueError, match="Unknown rewrite mode"):
+        create_query_rewriter("mystery")

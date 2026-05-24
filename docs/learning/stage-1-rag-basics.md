@@ -524,8 +524,8 @@ The retrieval cases cover:
 Current baseline:
 
 ```bash
-python scripts/evaluate_retrieval.py --top-k 8 --embedding real --rerank keyword
-python scripts/evaluate_answers.py --top-k 8 --embedding real --rerank keyword
+python scripts/evaluate_retrieval.py --top-k 8 --embedding real --rerank keyword --rewrite rule
+python scripts/evaluate_answers.py --top-k 8 --embedding real --rerank keyword --rewrite rule
 ```
 
 Current result:
@@ -544,3 +544,53 @@ What you should learn from this block:
 - Evaluation sets should grow with the system.
 - More questions can expose recall problems that small demos hide.
 - A realistic baseline includes the retrieval depth and reranking mode, not just the model name.
+
+## Block 14: Rule-Based Query Rewrite
+
+Query rewrite changes the retrieval query, not the user's final question.
+
+The observed failure case was:
+
+```text
+第2周周五要产出什么？
+```
+
+This is a natural question, but it is too generic for vector search. The document says the relevant section as:
+
+```text
+第2周 ... 周五：数据质量评估 ... 输出：指标解释卡片
+```
+
+The rule-based rewriter expands that query to:
+
+```text
+第2周 数据质量评估 周五 输出 指标解释卡片
+```
+
+Run:
+
+```bash
+python scripts/evaluate_retrieval.py --top-k 8 --embedding real --rerank keyword --rewrite none
+python scripts/evaluate_retrieval.py --top-k 8 --embedding real --rerank keyword --rewrite rule
+```
+
+Current comparison:
+
+```text
+rewrite none -> retrieval 15/16 matched, hit_rate 0.94
+rewrite rule -> retrieval 16/16 matched, hit_rate 1.00
+```
+
+Answer evaluation still passes:
+
+```text
+answers: 8/8 passed, pass_rate 1.00
+```
+
+Important limitation: this is not a general query understanding system. It is a narrow, transparent rule based on a real failure case. That is intentional. A small honest rule is better than a large vague rule that quietly rewrites user intent.
+
+What you should learn from this block:
+
+- Query rewrite helps when user wording is natural but weak for retrieval.
+- It should be evaluated against failure cases, not added because it sounds advanced.
+- Rewriting should serve retrieval while preserving the original user question for final answering.

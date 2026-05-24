@@ -6,6 +6,7 @@ from rag_app.embeddings import (
 )
 from rag_app.reranker import KeywordReranker
 from rag_app.retriever import Reranker
+from rag_app.rewriter import QueryRewriter, RuleBasedQueryRewriter
 
 
 def create_embedding_model(config: AppConfig, mode: str = "real") -> EmbeddingModel:
@@ -28,3 +29,11 @@ def create_reranker(mode: str = "none") -> Reranker | None:
     if mode == "keyword":
         return KeywordReranker()
     raise ValueError(f"Unknown rerank mode: {mode}")
+
+
+def create_query_rewriter(mode: str = "none") -> QueryRewriter | None:
+    if mode == "none":
+        return None
+    if mode == "rule":
+        return RuleBasedQueryRewriter()
+    raise ValueError(f"Unknown rewrite mode: {mode}")

@@ -3,6 +3,7 @@
 {"question": "每日固定学习模板包含哪些时间安排？", "expected_terms": ["0.5小时", "1小时", "2小时"]}
 {"question": "第1周周三要学习什么？", "expected_terms": ["第1周", "周三", "提示词基础"]}
 {"question": "第2周数据质量评估要输出什么？", "expected_terms": ["第2周", "周五", "指标解释卡片"]}
+{"question": "第2周周五要产出什么？", "expected_terms": ["第2周", "周五", "指标解释卡片"]}
 {"question": "第3周的综合练习输出是什么？", "expected_terms": ["第3周", "综合练习", "小项目1"]}
 {"question": "第4周周日要做什么？", "expected_terms": ["第4周", "周日", "模拟题"]}
 {"question": "RAG入门安排在第几周？", "expected_terms": ["第5周", "RAG入门"]}

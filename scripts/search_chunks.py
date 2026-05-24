@@ -9,7 +9,7 @@ if str(SRC_DIR) not in sys.path:
 
 from rag_app.config import load_config
 from rag_app.retriever import Retriever
-from rag_app.runtime import create_embedding_model, create_reranker
+from rag_app.runtime import create_embedding_model, create_query_rewriter, create_reranker
 from rag_app.vectorstore import ChromaVectorStore
 
 
@@ -31,6 +31,12 @@ def main() -> None:
         default="none",
         help="Optional reranking mode for retrieved chunks.",
     )
+    parser.add_argument(
+        "--rewrite",
+        choices=["none", "rule"],
+        default="none",
+        help="Optional query rewrite mode before retrieval.",
+    )
     args = parser.parse_args()
 
     config = load_config()
@@ -44,6 +50,7 @@ def main() -> None:
         store=store,
         top_k=top_k,
         reranker=create_reranker(args.rerank),
+        query_rewriter=create_query_rewriter(args.rewrite),
     )
     results = retriever.retrieve(args.question)
 
@@ -51,6 +58,7 @@ def main() -> None:
     print(f"top_k: {top_k}")
     print(f"embedding: {args.embedding}")
     print(f"rerank: {args.rerank}")
+    print(f"rewrite: {args.rewrite}")
     print(f"results: {len(results)}")
     print()
 

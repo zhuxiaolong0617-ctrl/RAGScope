@@ -11,7 +11,7 @@ if str(SRC_DIR) not in sys.path:
 from rag_app.config import load_config
 from rag_app.evaluation import EvaluationCase, evaluate_retrieval, summarize_results
 from rag_app.retriever import Retriever
-from rag_app.runtime import create_embedding_model, create_reranker
+from rag_app.runtime import create_embedding_model, create_query_rewriter, create_reranker
 from rag_app.vectorstore import ChromaVectorStore
 
 
@@ -41,6 +41,12 @@ def main() -> None:
         default="none",
         help="Optional reranking mode for retrieved chunks.",
     )
+    parser.add_argument(
+        "--rewrite",
+        choices=["none", "rule"],
+        default="none",
+        help="Optional query rewrite mode before retrieval.",
+    )
     args = parser.parse_args()
 
     config = load_config()
@@ -57,6 +63,7 @@ def main() -> None:
             store=store,
             top_k=top_k,
             reranker=create_reranker(args.rerank),
+            query_rewriter=create_query_rewriter(args.rewrite),
         )
         results = evaluate_retrieval(retriever, cases)
         _print_results(
@@ -64,6 +71,7 @@ def main() -> None:
             top_k=top_k,
             embedding=args.embedding,
             rerank=args.rerank,
+            rewrite=args.rewrite,
         )
         if run_index < len(top_k_values):
             print()
@@ -95,7 +103,14 @@ def _top_k_values(raw_values: str | None, top_k: int | None, default: int) -> li
     return values
 
 
-def _print_results(results, *, top_k: int, embedding: str, rerank: str) -> None:
+def _print_results(
+    results,
+    *,
+    top_k: int,
+    embedding: str,
+    rerank: str,
+    rewrite: str,
+) -> None:
     summary = summarize_results(results)
     print(f"cases: {summary.total}")
     print(f"matched: {summary.matched}")
@@ -107,6 +122,7 @@ def _print_results(results, *, top_k: int, embedding: str, rerank: str) -> None:
     print(f"top_k: {top_k}")
     print(f"embedding: {embedding}")
     print(f"rerank: {rerank}")
+    print(f"rewrite: {rewrite}")
     print()
 
     for index, result in enumerate(results, start=1):
