@@ -1,3 +1,8 @@
+{"question": "这个学习方案每天建议投入多长时间？", "expected_answer_terms": ["4-5小时"], "forbidden_terms": ["保证通过", "保证就业"]}
+{"question": "整个学习方案采用什么推进结构？", "expected_answer_terms": ["7天入门", "10周系统推进"], "forbidden_terms": ["保证通过", "保证就业"]}
+{"question": "每日固定学习模板包含哪些时间安排？", "expected_answer_terms": ["0.5小时", "1小时", "2小时"], "forbidden_terms": ["保证通过", "保证就业"]}
 {"question": "RAG入门安排在第几周？", "expected_answer_terms": ["第5周"], "forbidden_terms": []}
 {"question": "第8周的主作品集项目是什么？", "expected_answer_terms": ["智能客服知识库助手"], "forbidden_terms": []}
+{"question": "第9周完整模拟考试的目标是什么？", "expected_answer_terms": ["80分以上"], "forbidden_terms": ["一定通过"]}
 {"question": "第10周需要准备哪些就业材料？", "expected_answer_terms": ["简历", "面试题", "项目"], "forbidden_terms": ["保证就业", "一定通过"]}
+{"question": "推荐的职业路线有哪些？", "expected_answer_terms": ["AIGC应用工程师", "AI训练师", "AI产品运营"], "forbidden_terms": ["纯算法岗最适合"]}

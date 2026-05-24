@@ -498,3 +498,49 @@ What you should learn from this block:
 - Reranking improves precision inside the candidate set.
 - It does not solve recall failure.
 - A simple transparent baseline is useful before buying or integrating a black-box rerank API.
+
+## Block 13: Expanded Evaluation Set
+
+Three evaluation questions are not enough. They are useful for smoke testing, but too small to support real decisions.
+
+The evaluation sets now cover more of the learning-plan document:
+
+```text
+retrieval_eval.jsonl -> 15 questions
+answer_eval.jsonl    -> 8 questions
+```
+
+The retrieval cases cover:
+
+- daily learning time,
+- overall study structure,
+- daily fixed template,
+- weekly tasks from week 1 to week 10,
+- RAG introduction,
+- portfolio project,
+- exam preparation,
+- career routes.
+
+Current baseline:
+
+```bash
+python scripts/evaluate_retrieval.py --top-k 8 --embedding real --rerank keyword
+python scripts/evaluate_answers.py --top-k 8 --embedding real --rerank keyword
+```
+
+Current result:
+
+```text
+retrieval: 15/15 matched, hit_rate 1.00, average_rank 1.07
+answers:   8/8 passed,  pass_rate 1.00
+```
+
+This does not mean the RAG system is finished. It means the evaluation net is now wide enough to catch more than the most obvious failures.
+
+One important lesson from this block: broader evaluation exposed that `top_k=4` was too narrow for some week-level detail questions. With `top_k=8` and keyword reranking, the system retrieved the expected evidence reliably.
+
+What you should learn from this block:
+
+- Evaluation sets should grow with the system.
+- More questions can expose recall problems that small demos hide.
+- A realistic baseline includes the retrieval depth and reranking mode, not just the model name.

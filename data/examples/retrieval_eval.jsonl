@@ -1,3 +1,15 @@
+{"question": "这个学习方案每天建议投入多长时间？", "expected_terms": ["每天可投入学习时间", "4-5小时"]}
+{"question": "整个学习方案采用什么推进结构？", "expected_terms": ["7天入门", "10周系统推进"]}
+{"question": "每日固定学习模板包含哪些时间安排？", "expected_terms": ["0.5小时", "1小时", "2小时"]}
+{"question": "第1周周三要学习什么？", "expected_terms": ["第1周", "周三", "提示词基础"]}
+{"question": "第2周数据质量评估要输出什么？", "expected_terms": ["第2周", "周五", "指标解释卡片"]}
+{"question": "第3周的综合练习输出是什么？", "expected_terms": ["第3周", "综合练习", "小项目1"]}
+{"question": "第4周周日要做什么？", "expected_terms": ["第4周", "周日", "模拟题"]}
 {"question": "RAG入门安排在第几周？", "expected_terms": ["第5周", "RAG入门"]}
+{"question": "第6周双证书模拟考试安排在什么时候？", "expected_terms": ["第6周", "周六", "双证书模拟考试"]}
+{"question": "第7周用什么方式选择主方向？", "expected_terms": ["第7周", "方向评分表", "职业定位V1"]}
 {"question": "第8周的主作品集项目是什么？", "expected_terms": ["智能客服知识库助手"]}
+{"question": "第8周有哪些可选主项目？", "expected_terms": ["智能客服知识库助手", "AIGC营销内容生成方案", "数据标注与模型评估项目"]}
+{"question": "第9周完整模拟考试的目标是什么？", "expected_terms": ["第9周", "完整模拟考试", "80分以上"]}
 {"question": "第10周需要准备哪些就业材料？", "expected_terms": ["简历", "面试题", "项目讲解"]}
+{"question": "推荐的职业路线有哪些？", "expected_terms": ["AIGC应用工程师", "AI训练师", "AI产品运营"]}
