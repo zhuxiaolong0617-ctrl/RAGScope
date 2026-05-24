@@ -2,6 +2,12 @@
 
 Date: 2026-05-24
 
+Chinese version:
+
+```text
+docs/learning/stage-1-summary.zh.md
+```
+
 Stage 1 built a local command-line RAG baseline that can load real documents, build a vector index, retrieve evidence, generate cited answers, and evaluate both retrieval and answer quality.
 
 This is no longer just scaffolding. It is a complete CLI demo for learning and testing the RAG workflow.

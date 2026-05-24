@@ -18,6 +18,7 @@ For the Stage 1 completion summary, read:
 
 ```text
 docs/learning/stage-1-summary.md
+docs/learning/stage-1-summary.zh.md
 ```
 
 ## Current Status
