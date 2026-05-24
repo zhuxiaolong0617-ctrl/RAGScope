@@ -4,6 +4,12 @@ This runbook is the practical operating guide for the current command-line RAG p
 
 Use it when you forget which command comes first. That is normal. What is not normal is guessing and then blaming the model.
 
+For the Stage 1 completion summary, read:
+
+```text
+docs/learning/stage-1-summary.md
+```
+
 ## Current Baseline
 
 For the current learning-plan document, use this baseline:

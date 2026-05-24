@@ -14,6 +14,12 @@ For the practical step-by-step operating guide, read:
 docs/learning/stage-1-runbook.md
 ```
 
+For the Stage 1 completion summary, read:
+
+```text
+docs/learning/stage-1-summary.md
+```
+
 ## Current Status
 
 The project currently contains the first foundation block:
