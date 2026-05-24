@@ -1,5 +1,11 @@
 # Stage 1 Runbook
 
+Chinese version:
+
+```text
+docs/learning/stage-1-runbook.zh.md
+```
+
 This runbook is the practical operating guide for the current command-line RAG project.
 
 Use it when you forget which command comes first. That is normal. What is not normal is guessing and then blaming the model.

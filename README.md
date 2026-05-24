@@ -12,6 +12,7 @@ For the practical step-by-step operating guide, read:
 
 ```text
 docs/learning/stage-1-runbook.md
+docs/learning/stage-1-runbook.zh.md
 ```
 
 For the Stage 1 completion summary, read:
