@@ -1,151 +1,158 @@
 # RAG Learning Project
 
-This is a learning-oriented RAG project. The goal is to build the RAG workflow step by step instead of hiding it behind a single demo script.
+这是一个面向学习的 RAG 项目。目标不是把所有东西藏在一个 Demo 脚本后面，而是一步一步搭出完整的 RAG 工作流。
 
-Stage 1 focuses on a local command-line baseline:
+核心链路：
 
 ```text
-source documents -> chunks -> embeddings -> Chroma -> retriever -> prompt -> answer with sources
+源文档 -> 文档加载 -> 文本切块 -> embedding -> Chroma 向量库
+-> 检索 -> prompt 组装 -> 大模型生成 -> 来源引用 -> 评估
 ```
 
-For the practical step-by-step operating guide, read:
+Stage 1 是本地命令行 RAG 基线。Stage 2 在这个基础上增加本地 Web 学习工作台。
+
+## 学习文档
+
+Stage 1 操作手册：
 
 ```text
 docs/learning/stage-1-runbook.md
 docs/learning/stage-1-runbook.zh.md
 ```
 
-For the Stage 1 completion summary, read:
+Stage 1 总结：
 
 ```text
 docs/learning/stage-1-summary.md
 docs/learning/stage-1-summary.zh.md
 ```
 
-## Current Status
+Stage 2 设计和计划：
 
-The project currently contains the first foundation block:
+```text
+docs/superpowers/specs/2026-05-25-stage-2-web-learning-workbench-design.md
+docs/superpowers/plans/2026-05-25-stage-2-web-learning-workbench.md
+```
 
-- project directory structure
-- environment configuration template
-- tested configuration loader
-- first RAG answer prompt template
-- document loading for Markdown, TXT, PDF, and DOCX
-- fixed-size and paragraph-aware chunking
-- Chroma vector storage
-- local ingest and retrieval commands
-- prompt preview
-- OpenAI-compatible chat model calls
-- OpenAI-compatible embedding model calls
+## 当前状态
 
-## Setup
+项目目前包含：
 
-Create a local `.env` file from `.env.example` and fill in your real API key:
+- 环境配置模板。
+- tested configuration loader。
+- RAG 回答 prompt 模板。
+- Markdown、TXT、PDF、DOCX 文档加载。
+- fixed-size 和 paragraph-aware 切块。
+- Chroma 向量存储。
+- 本地 ingest 和 retrieval 命令。
+- prompt 预览。
+- OpenAI-compatible chat model 调用。
+- OpenAI-compatible embedding model 调用。
+- retrieval evaluation。
+- answer evaluation。
+- keyword rerank。
+- rule-based query rewrite。
+- FastAPI Web API。
+- 单页 Web 学习工作台。
 
-```bash
+## 安装和配置
+
+从 `.env.example` 创建本地 `.env`，并填写真实 API Key：
+
+```powershell
 copy .env.example .env
 ```
 
-Install dependencies:
+安装依赖：
 
-```bash
+```powershell
 python -m pip install -r requirements.txt
 ```
 
-Run tests:
+运行测试：
 
-```bash
+```powershell
 python -m pytest
 ```
 
-Inspect chunks before building the vector store:
+## Stage 1: 命令行 RAG
 
-```bash
-python scripts/inspect_chunks.py --path data/raw --chunk-size 800 --chunk-overlap 100
+检查文档切块：
+
+```powershell
+python scripts\inspect_chunks.py --path data/raw --chunk-size 800 --chunk-overlap 100
 ```
 
-Ingest documents into Chroma:
+把文档入库到 Chroma：
 
-```bash
-python scripts/ingest.py --path data/raw --reset --save-chunks
+```powershell
+python scripts\ingest.py --path data/raw --reset --save-chunks
 ```
 
-By default, ingest uses the real embedding API configured in `.env`. For Alibaba Cloud Model Studio / Bailian, `.env.example` is configured for the OpenAI-compatible endpoint and `text-embedding-v4`.
+默认入库使用 `.env` 中配置的真实 embedding API。阿里云百炼使用 OpenAI-compatible endpoint 和 `text-embedding-v4`。
 
-For offline learning tests that do not call the provider, use:
+离线学习测试可以使用 deterministic embedding：
 
-```bash
-python scripts/ingest.py --path data/raw --reset --embedding deterministic
+```powershell
+python scripts\ingest.py --path data/raw --reset --embedding deterministic
 ```
 
-Search retrieved chunks without calling an LLM:
+只检索 chunks，不调用大模型：
 
-```bash
-python scripts/search_chunks.py "What is RAG?" --top-k 4
+```powershell
+python scripts\search_chunks.py "What is RAG?" --top-k 4
 ```
 
-Use this before building answer generation. If retrieval is wrong, the final answer will be built on bad evidence.
+预览完整 prompt：
 
-Important: use the same `--embedding` mode for ingest, search, prompt preview, and chat. If you ingest with `--embedding real`, search with `--embedding real`. If you change embedding models or modes, rebuild Chroma with `--reset`.
-
-Preview the full prompt before calling an LLM:
-
-```bash
-python scripts/preview_prompt.py "What is RAG?" --top-k 4
+```powershell
+python scripts\preview_prompt.py "What is RAG?" --top-k 4
 ```
 
-Use this to inspect the exact context and question that will be sent to the model.
+单次问答：
 
-Answers should cite retrieved context with bracket citations such as `[1]`. Use `--debug` on `chat_once.py` to map those brackets back to retrieved chunks.
-
-Ask one question with the chat model:
-
-```bash
-python scripts/chat_once.py "What is RAG?" --top-k 4 --debug
+```powershell
+python scripts\chat_once.py "What is RAG?" --top-k 4 --debug
 ```
 
-This command retrieves chunks with the configured embedding model, assembles the prompt, calls the chat model, and prints sources.
+评估检索质量：
 
-Evaluate retrieval quality with a small JSONL question set:
-
-```bash
-python scripts/evaluate_retrieval.py --top-k 4 --embedding real
+```powershell
+python scripts\evaluate_retrieval.py --top-k 4 --embedding real
 ```
 
-Use this before changing retrieval settings. It reports whether the expected evidence appears in the retrieved chunks and at which rank.
+比较多个 `top_k`：
 
-Compare several `top_k` values in one run:
-
-```bash
-python scripts/evaluate_retrieval.py --top-k-values 1,2,4 --embedding real
+```powershell
+python scripts\evaluate_retrieval.py --top-k-values 1,2,4 --embedding real
 ```
 
-Compare retrieval with keyword reranking:
+比较 keyword rerank：
 
-```bash
-python scripts/evaluate_retrieval.py --top-k 4 --embedding real --rerank keyword
+```powershell
+python scripts\evaluate_retrieval.py --top-k 4 --embedding real --rerank keyword
 ```
 
-Evaluate final answer quality:
+评估最终答案质量：
 
-```bash
-python scripts/evaluate_answers.py --top-k 4 --embedding real
+```powershell
+python scripts\evaluate_answers.py --top-k 4 --embedding real
 ```
 
-This calls the chat model, so keep the evaluation set small and focused.
+当前学习项目推荐基线：
 
-Current learning-project evaluation baseline:
-
-```bash
-python scripts/evaluate_retrieval.py --top-k 8 --embedding real --rerank keyword --rewrite rule
-python scripts/evaluate_answers.py --top-k 8 --embedding real --rerank keyword --rewrite rule
+```powershell
+python scripts\evaluate_retrieval.py --top-k 8 --embedding real --rerank keyword --rewrite rule
+python scripts\evaluate_answers.py --top-k 8 --embedding real --rerank keyword --rewrite rule
 ```
 
-Recommended one-off question command:
+推荐单次问题验证：
 
-```bash
-python scripts/chat_once.py "第8周的主作品集项目是什么？" --top-k 8 --embedding real --rerank keyword --rewrite rule --debug
+```powershell
+python scripts\chat_once.py "第8周的主作品集项目是什么？" --top-k 8 --embedding real --rerank keyword --rewrite rule --debug
 ```
+
+重要提醒：ingest、search、prompt preview、chat 必须使用相同的 embedding 模式。如果用 `--embedding real` 入库，也要用 `--embedding real` 检索和问答。换 embedding 模型或模式后，要用 `--reset` 重建 Chroma。
 
 ## Stage 2: Web 学习工作台
 
@@ -170,16 +177,17 @@ http://127.0.0.1:8000
 
 第一版 Web 工作台使用覆盖式重建：每次重建知识库都会清空旧向量集合，再用当前 `data/raw` 文档重新入库。
 
-## Important Directories
+## 重要目录
 
 ```text
-data/raw/          source documents for ingestion
-data/processed/    optional chunk inspection output
-data/chroma/       local Chroma vector store
-data/examples/     chat history and evaluation examples
-docs/learning/     learning notes for each stage
-prompts/           editable prompt templates
-scripts/           command-line entry points
-src/rag_app/       core RAG modules
-tests/             automated tests
+data/raw/          原始文档
+data/processed/    可选的切块检查输出
+data/chroma/       本地 Chroma 向量库
+data/examples/     评估样例
+docs/learning/     学习文档
+docs/superpowers/  设计文档和实现计划
+prompts/           prompt 模板
+scripts/           命令行入口
+src/rag_app/       RAG 核心模块
+tests/             自动化测试
 ```
