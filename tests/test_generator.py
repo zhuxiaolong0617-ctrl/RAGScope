@@ -82,6 +82,22 @@ def test_default_prompt_requires_bracket_citations():
     assert "Use citations like [1]" in prompt
 
 
+def test_default_prompt_limits_unsolicited_advice_for_fact_questions():
+    prompt = assemble_prompt(
+        question="推荐的职业路线有哪些？",
+        chunks=[
+            RetrievedChunk(
+                text="推荐职业路线包括AIGC应用工程师、AI训练师和AI产品运营。",
+                metadata={"source": "plan.docx", "page": None, "chunk_index": 29},
+                score=0.1,
+            )
+        ],
+    )
+
+    assert "Do not add recommendations" in prompt
+    assert "unless the user explicitly asks" in prompt
+
+
 def test_extract_sources_deduplicates_sources_in_order():
     chunks = [
         RetrievedChunk(text="one", metadata={"source": "a.md", "page": None}, score=0.1),

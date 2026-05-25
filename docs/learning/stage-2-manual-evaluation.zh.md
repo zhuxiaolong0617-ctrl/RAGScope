@@ -544,3 +544,47 @@ retrieved chunks 命中稳定。
 当用户询问事实列表时，只回答文档中直接支持的事实。
 不要主动扩展建议，除非用户明确要求建议、推荐、判断或下一步行动。
 ```
+
+### Prompt 优化记录
+
+优化日期：2026-05-25
+
+优化文件：
+
+```text
+prompts/rag_qa.md
+```
+
+新增约束：
+
+```text
+Do not add recommendations, next steps, preferences, or career advice unless the user explicitly asks for advice or a recommendation.
+For fact-list questions such as "有哪些", answer only the items directly supported by the context.
+```
+
+新增测试：
+
+```text
+tests/test_generator.py::test_default_prompt_limits_unsolicited_advice_for_fact_questions
+```
+
+验证结果：
+
+```text
+python -m pytest
+83 passed
+```
+
+真实问题复测：
+
+```text
+推荐的职业路线有哪些？
+```
+
+复测结果：
+
+```text
+答案列出了 5 条职业路线。
+没有再主动补充“优先选择某路线”的建议。
+retrieved top chunk 仍然是 chunk=29。
+```

@@ -9,6 +9,8 @@ Rules:
 3. Do not invent sources.
 4. Use citations like [1] or [2] after claims that rely on retrieved context.
 5. Do not copy the raw source metadata line into the answer.
+6. Do not add recommendations, next steps, preferences, or career advice unless the user explicitly asks for advice or a recommendation.
+7. For fact-list questions such as "有哪些", answer only the items directly supported by the context.
 
 Context:
 
