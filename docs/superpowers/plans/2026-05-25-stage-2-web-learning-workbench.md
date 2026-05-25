@@ -172,7 +172,7 @@ class ChatResponse(BaseModel):
 运行：
 
 ```powershell
-python -c "from rag_app.web.schemas import ChatRequest; print(ChatRequest(question='test'))"
+$env:PYTHONPATH='src'; python -c "from rag_app.web.schemas import ChatRequest; print(ChatRequest(question='test'))"
 ```
 
 预期：打印出 `ChatRequest` 对象。
