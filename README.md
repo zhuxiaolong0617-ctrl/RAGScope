@@ -147,6 +147,29 @@ Recommended one-off question command:
 python scripts/chat_once.py "第8周的主作品集项目是什么？" --top-k 8 --embedding real --rerank keyword --rewrite rule --debug
 ```
 
+## Stage 2: Web 学习工作台
+
+启动本地 Web 应用：
+
+```powershell
+python scripts\serve_web.py
+```
+
+打开浏览器：
+
+```text
+http://127.0.0.1:8000
+```
+
+推荐学习流程：
+
+1. 上传 `.docx`、`.pdf`、`.txt` 或 `.md` 文档。
+2. 点击“重建知识库”。
+3. 输入问题。
+4. 查看答案、来源引用、原始问题、改写后的问题、检索 chunks 和 rerank 分数。
+
+第一版 Web 工作台使用覆盖式重建：每次重建知识库都会清空旧向量集合，再用当前 `data/raw` 文档重新入库。
+
 ## Important Directories
 
 ```text
