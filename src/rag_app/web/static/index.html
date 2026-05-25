@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>RAG 学习工作台</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="page-header">
+        <div>
+          <h1>RAG 学习工作台</h1>
+          <p>上传文档，重建知识库，提问，并查看答案背后的检索证据。</p>
+        </div>
+        <span id="healthStatus" class="status-pill">检查服务中</span>
+      </header>
+
+      <section class="panel document-panel">
+        <h2>文档区</h2>
+        <p>上传 docx、pdf、txt 或 md 文件。重建知识库会覆盖旧向量库。</p>
+        <div class="row">
+          <input id="fileInput" type="file" accept=".docx,.pdf,.txt,.md" />
+          <button id="uploadButton">上传文档</button>
+          <button id="ingestButton">重建知识库</button>
+        </div>
+        <pre id="documentStatus" class="status-box">等待上传文档。</pre>
+      </section>
+
+      <section class="workspace-grid">
+        <section class="panel">
+          <h2>提问区</h2>
+          <label for="questionInput">问题</label>
+          <textarea id="questionInput" rows="5">第8周的主作品集项目是什么？</textarea>
+          <label for="topKInput">top_k</label>
+          <input id="topKInput" type="number" min="1" max="20" value="8" />
+          <button id="askButton">发送问题</button>
+        </section>
+
+        <section class="panel">
+          <h2>回答区</h2>
+          <div id="answerBox" class="answer-box">还没有答案。</div>
+          <h3>来源</h3>
+          <ul id="sourcesList" class="sources-list"></ul>
+        </section>
+      </section>
+
+      <section class="panel">
+        <h2>教学调试区</h2>
+        <div class="debug-grid">
+          <div>
+            <h3>原始问题</h3>
+            <pre id="originalQuery">等待提问。</pre>
+          </div>
+          <div>
+            <h3>改写后的问题</h3>
+            <pre id="rewrittenQuery">等待提问。</pre>
+          </div>
+        </div>
+        <div id="retrievedChunks" class="chunk-list"></div>
+      </section>
+    </main>
+    <script src="/static/app.js"></script>
+  </body>
+</html>
