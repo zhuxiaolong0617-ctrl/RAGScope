@@ -4,6 +4,7 @@ from pathlib import Path
 import pytest
 
 from rag_app.types import RetrievedChunk
+from rag_app.web.schemas import HistoryRecord
 from rag_app.web.services import (
     SUPPORTED_UPLOAD_EXTENSIONS,
     WebRagService,
@@ -18,6 +19,30 @@ class FakeUpload:
 
     async def read(self) -> bytes:
         return self._content
+
+
+class FakeHistoryStore:
+    def __init__(self):
+        self.appended = []
+        self.records = []
+        self.updated = []
+
+    def append(self, record):
+        self.appended.append(record)
+
+    def read_recent(self, *, limit=20):
+        return self.records[:limit]
+
+    def update_evaluation(self, record_id, evaluation):
+        self.updated.append((record_id, evaluation))
+        record = self.records[0].model_copy(update={"evaluation": evaluation})
+        self.records[0] = record
+        return record
+
+
+class FakeStore:
+    def count(self):
+        return 1
 
 
 def test_upload_document_saves_supported_file(tmp_path):
@@ -83,3 +108,78 @@ def test_serialize_retrieved_chunks_includes_scores_and_metadata():
     assert result[0].chunk_index == 3
     assert result[0].score == 0.12
     assert result[0].rerank_score == 0.75
+
+
+def test_chat_saves_history_record(monkeypatch, tmp_path):
+    history_store = FakeHistoryStore()
+    service = WebRagService(
+        raw_dir=tmp_path / "raw",
+        chroma_dir=tmp_path / "chroma",
+        history_store=history_store,
+    )
+    retrieved = [
+        RetrievedChunk(
+            text="第8周主项目是智能客服知识库助手。",
+            metadata={"source": "plan.docx", "page": None, "chunk_index": 14},
+            score=0.28,
+        )
+    ]
+
+    monkeypatch.setattr(service, "_create_store", lambda: FakeStore())
+    monkeypatch.setattr("rag_app.web.services.create_query_rewriter", lambda mode: None)
+    monkeypatch.setattr("rag_app.web.services.create_reranker", lambda mode: None)
+    monkeypatch.setattr("rag_app.web.services.Retriever", lambda **kwargs: object())
+    monkeypatch.setattr(
+        "rag_app.web.services.OpenAICompatibleChatModel",
+        lambda **kwargs: object(),
+    )
+    monkeypatch.setattr(
+        "rag_app.web.services.answer_question",
+        lambda **kwargs: type(
+            "Result",
+            (),
+            {
+                "answer": "第8周主项目是智能客服知识库助手 [1]。",
+                "sources": [{"source": "plan.docx", "page": None}],
+                "retrieved_chunks": retrieved,
+            },
+        )(),
+    )
+
+    response = service.chat(question="第8周的主作品集项目是什么？", top_k=8)
+
+    assert response.record_id is not None
+    assert len(history_store.appended) == 1
+    saved = history_store.appended[0]
+    assert saved.id == response.record_id
+    assert saved.question == "第8周的主作品集项目是什么？"
+    assert saved.answer.startswith("第8周")
+    assert saved.retrieved[0].chunk_index == 14
+    assert saved.evaluation is None
+
+
+def test_history_methods_delegate_to_store(tmp_path):
+    history_store = FakeHistoryStore()
+    record = HistoryRecord(
+        id="record-1",
+        created_at="2026-05-26T10:00:00+08:00",
+        question="Q",
+        answer="A [1]",
+        sources=[{"source": "plan.docx", "page": None}],
+        original_query="Q",
+        rewritten_query="Q",
+        retrieved=[],
+        evaluation=None,
+    )
+    history_store.records = [record]
+    service = WebRagService(
+        raw_dir=tmp_path / "raw",
+        chroma_dir=tmp_path / "chroma",
+        history_store=history_store,
+    )
+
+    assert service.history(limit=20).records == [record]
+    updated = service.update_history_evaluation("record-1", "PASS")
+
+    assert updated.evaluation == "PASS"
+    assert history_store.updated == [("record-1", "PASS")]

@@ -1,5 +1,7 @@
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
+from uuid import uuid4
 
 from fastapi import UploadFile
 
@@ -10,8 +12,11 @@ from rag_app.qa import answer_question
 from rag_app.retriever import Retriever
 from rag_app.runtime import create_embedding_model, create_query_rewriter, create_reranker
 from rag_app.vectorstore import ChromaVectorStore
+from rag_app.web.history import JsonlHistoryStore
 from rag_app.web.schemas import (
     ChatResponse,
+    HistoryRecord,
+    HistoryResponse,
     IngestResponse,
     RetrievedChunkResponse,
     UploadResponse,
@@ -36,6 +41,7 @@ class WebRagService:
         rerank_mode: str = DEFAULT_RERANK_MODE,
         rewrite_mode: str = DEFAULT_REWRITE_MODE,
         config: AppConfig | None = None,
+        history_store: JsonlHistoryStore | None = None,
     ):
         self.config = config or load_config()
         self.raw_dir = Path(raw_dir)
@@ -46,6 +52,7 @@ class WebRagService:
         self.embedding_mode = embedding_mode
         self.rerank_mode = rerank_mode
         self.rewrite_mode = rewrite_mode
+        self.history_store = history_store or JsonlHistoryStore()
 
     async def save_upload(self, upload: UploadFile) -> UploadResponse:
         file_name = Path(upload.filename or "").name
@@ -120,14 +127,38 @@ class WebRagService:
             retriever=retriever,
             chat_model=chat_model,
         )
-
-        return ChatResponse(
+        retrieved = serialize_retrieved_chunks(result.retrieved_chunks)
+        record = HistoryRecord(
+            id=_new_record_id(),
+            created_at=_now_iso(),
+            question=question,
             answer=result.answer,
             sources=result.sources,
             original_query=question,
             rewritten_query=rewritten_query,
-            retrieved=serialize_retrieved_chunks(result.retrieved_chunks),
+            retrieved=retrieved,
+            evaluation=None,
         )
+        self.history_store.append(record)
+
+        return ChatResponse(
+            record_id=record.id,
+            answer=result.answer,
+            sources=result.sources,
+            original_query=question,
+            rewritten_query=rewritten_query,
+            retrieved=retrieved,
+        )
+
+    def history(self, *, limit: int = 20) -> HistoryResponse:
+        return HistoryResponse(records=self.history_store.read_recent(limit=limit))
+
+    def update_history_evaluation(
+        self,
+        record_id: str,
+        evaluation: str | None,
+    ) -> HistoryRecord:
+        return self.history_store.update_evaluation(record_id, evaluation)
 
     def _create_store(self) -> ChromaVectorStore:
         return ChromaVectorStore(
@@ -154,3 +185,15 @@ def serialize_retrieved_chunks(chunks: list[Any]) -> list[RetrievedChunkResponse
             )
         )
     return serialized
+
+
+def _now_iso() -> str:
+    return datetime.now(_CHINA_TIMEZONE).isoformat(timespec="seconds")
+
+
+def _new_record_id() -> str:
+    timestamp = datetime.now(_CHINA_TIMEZONE).strftime("%Y%m%d-%H%M%S")
+    return f"{timestamp}-{uuid4().hex[:8]}"
+
+
+_CHINA_TIMEZONE = timezone(timedelta(hours=8))
