@@ -41,10 +41,51 @@ class FakeService:
             ],
         )
 
+    def history(self, *, limit: int = 20):
+        from rag_app.web.schemas import HistoryRecord, HistoryResponse
+
+        return HistoryResponse(
+            records=[
+                HistoryRecord(
+                    id="record-1",
+                    created_at="2026-05-26T10:00:00+08:00",
+                    question="Q",
+                    answer="A [1]",
+                    sources=[{"source": "plan.docx", "page": None}],
+                    original_query="Q",
+                    rewritten_query="Q",
+                    retrieved=[],
+                    evaluation=None,
+                )
+            ]
+        )
+
+    def update_history_evaluation(self, record_id: str, evaluation: str | None):
+        from rag_app.web.schemas import HistoryRecord
+
+        return HistoryRecord(
+            id=record_id,
+            created_at="2026-05-26T10:00:00+08:00",
+            question="Q",
+            answer="A [1]",
+            sources=[{"source": "plan.docx", "page": None}],
+            original_query="Q",
+            rewritten_query="Q",
+            retrieved=[],
+            evaluation=evaluation,
+        )
+
 
 class ErrorService(FakeService):
     def ingest(self):
         raise ValueError("请先上传文档，再重建知识库。")
+
+
+class MissingHistoryService(FakeService):
+    def update_history_evaluation(self, record_id: str, evaluation: str | None):
+        from rag_app.web.history import HistoryNotFoundError
+
+        raise HistoryNotFoundError(record_id)
 
 
 def test_health_endpoint():
@@ -102,3 +143,38 @@ def test_value_error_becomes_chinese_400_response():
 
     assert response.status_code == 400
     assert response.json() == {"detail": "请先上传文档，再重建知识库。"}
+
+
+def test_history_endpoint_returns_records():
+    client = TestClient(create_app(service=FakeService()))
+
+    response = client.get("/api/history")
+
+    assert response.status_code == 200
+    assert response.json()["records"][0]["id"] == "record-1"
+
+
+def test_patch_history_updates_evaluation():
+    client = TestClient(create_app(service=FakeService()))
+
+    response = client.patch("/api/history/record-1", json={"evaluation": "PASS"})
+
+    assert response.status_code == 200
+    assert response.json()["evaluation"] == "PASS"
+
+
+def test_patch_history_can_clear_evaluation():
+    client = TestClient(create_app(service=FakeService()))
+
+    response = client.patch("/api/history/record-1", json={"evaluation": None})
+
+    assert response.status_code == 200
+    assert response.json()["evaluation"] is None
+
+
+def test_patch_history_unknown_id_returns_404():
+    client = TestClient(create_app(service=MissingHistoryService()))
+
+    response = client.patch("/api/history/missing", json={"evaluation": "PASS"})
+
+    assert response.status_code == 404
