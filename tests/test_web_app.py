@@ -23,6 +23,7 @@ class FakeService:
 
     def chat(self, *, question: str, top_k: int | None = None):
         return ChatResponse(
+            record_id="record-1",
             answer="第8周的主作品集项目是智能客服知识库助手 [1]。",
             sources=[{"source": "data/raw/plan.docx", "page": None}],
             original_query=question,
@@ -91,6 +92,7 @@ def test_chat_endpoint_returns_learning_debug_fields():
     assert body["original_query"] == "第8周的主作品集项目是什么？"
     assert body["rewritten_query"] == "第8周的主作品集项目是什么？"
     assert body["retrieved"][0]["rerank_score"] == 0.58
+    assert body["record_id"] == "record-1"
 
 
 def test_value_error_becomes_chinese_400_response():

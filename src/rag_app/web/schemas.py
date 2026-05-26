@@ -1,6 +1,9 @@
 from pydantic import BaseModel, Field
 
 
+EVALUATION_VALUES = {"PASS", "PARTIAL", "FAIL"}
+
+
 class UploadResponse(BaseModel):
     file_name: str
     saved_path: str
@@ -37,8 +40,29 @@ class RetrievedChunkResponse(BaseModel):
 
 
 class ChatResponse(BaseModel):
+    record_id: str | None = None
     answer: str
     sources: list[SourceResponse]
     original_query: str
     rewritten_query: str
     retrieved: list[RetrievedChunkResponse]
+
+
+class HistoryRecord(BaseModel):
+    id: str
+    created_at: str
+    question: str
+    answer: str
+    sources: list[SourceResponse]
+    original_query: str
+    rewritten_query: str
+    retrieved: list[RetrievedChunkResponse]
+    evaluation: str | None = None
+
+
+class HistoryResponse(BaseModel):
+    records: list[HistoryRecord]
+
+
+class EvaluationUpdateRequest(BaseModel):
+    evaluation: str | None = None
