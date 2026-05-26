@@ -115,3 +115,15 @@ def test_malformed_jsonl_lines_are_skipped(tmp_path):
     records = store.read_recent()
 
     assert [record.id for record in records] == ["record-1"]
+
+
+def test_utf8_bom_at_file_start_is_accepted(tmp_path):
+    path = tmp_path / "chat_history.jsonl"
+    valid = make_record("record-1").model_dump()
+    text = json.dumps(valid, ensure_ascii=False) + "\n"
+    path.write_text(text, encoding="utf-8-sig")
+    store = JsonlHistoryStore(path)
+
+    records = store.read_recent()
+
+    assert [record.id for record in records] == ["record-1"]

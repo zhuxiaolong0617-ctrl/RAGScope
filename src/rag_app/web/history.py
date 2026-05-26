@@ -53,7 +53,7 @@ class JsonlHistoryStore:
         records: list[HistoryRecord] = []
         with self.path.open("r", encoding="utf-8") as file:
             for line in file:
-                line = line.strip()
+                line = line.strip().lstrip("\ufeff")
                 if not line:
                     continue
                 try:
