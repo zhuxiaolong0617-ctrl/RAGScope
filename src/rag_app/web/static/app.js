@@ -11,6 +11,8 @@ const sourcesList = document.querySelector("#sourcesList");
 const originalQuery = document.querySelector("#originalQuery");
 const rewrittenQuery = document.querySelector("#rewrittenQuery");
 const retrievedChunks = document.querySelector("#retrievedChunks");
+const refreshHistoryButton = document.querySelector("#refreshHistoryButton");
+const historyList = document.querySelector("#historyList");
 
 async function requestJson(url, options = {}) {
   const response = await fetch(url, options);
@@ -88,12 +90,15 @@ askButton.addEventListener("click", async () => {
       body: JSON.stringify({ question, top_k: topK }),
     });
     renderAnswer(data);
+    await loadHistory();
   } catch (error) {
     answerBox.textContent = error.message;
   } finally {
     askButton.disabled = false;
   }
 });
+
+refreshHistoryButton.addEventListener("click", loadHistory);
 
 function renderAnswer(data) {
   answerBox.textContent = data.answer;
@@ -113,7 +118,7 @@ function renderAnswer(data) {
     card.innerHTML = `
       <div class="chunk-meta">
         #${chunk.rank} score=${chunk.score.toFixed(4)}
-        rerank=${rerank} source=${chunk.source || "unknown"}
+        rerank=${rerank} source=${escapeHtml(chunk.source || "unknown")}
         chunk=${chunk.chunk_index ?? "None"}
       </div>
       <pre>${escapeHtml(chunk.text)}</pre>
@@ -122,8 +127,94 @@ function renderAnswer(data) {
   }
 }
 
+async function loadHistory() {
+  try {
+    const data = await requestJson("/api/history");
+    renderHistory(data.records);
+  } catch (error) {
+    historyList.textContent = error.message;
+  }
+}
+
+function renderHistory(records) {
+  if (!records.length) {
+    historyList.textContent = "还没有历史记录。";
+    return;
+  }
+
+  historyList.innerHTML = "";
+  for (const record of records) {
+    const item = document.createElement("article");
+    item.className = "history-item";
+    item.innerHTML = `
+      <div class="history-summary">
+        <span>${escapeHtml(record.created_at)}</span>
+        <span class="history-question">${escapeHtml(record.question)}</span>
+        <span class="evaluation-pill">${escapeHtml(record.evaluation || "未标记")}</span>
+      </div>
+      <div class="history-detail">
+        <div class="evaluation-actions">
+          <button data-evaluation="PASS">PASS</button>
+          <button data-evaluation="PARTIAL">PARTIAL</button>
+          <button data-evaluation="FAIL">FAIL</button>
+          <button data-evaluation="">Clear</button>
+        </div>
+        <h3>答案</h3>
+        <pre>${escapeHtml(record.answer)}</pre>
+        <h3>来源</h3>
+        <ul>${record.sources.map(renderHistorySource).join("")}</ul>
+        <h3>原始问题</h3>
+        <pre>${escapeHtml(record.original_query)}</pre>
+        <h3>改写后的问题</h3>
+        <pre>${escapeHtml(record.rewritten_query)}</pre>
+        <h3>Retrieved chunks</h3>
+        <div>${record.retrieved.map(renderHistoryChunk).join("")}</div>
+      </div>
+    `;
+
+    item.querySelector(".history-summary").addEventListener("click", () => {
+      item.classList.toggle("open");
+    });
+    for (const button of item.querySelectorAll("[data-evaluation]")) {
+      button.addEventListener("click", async (event) => {
+        event.stopPropagation();
+        const value = button.dataset.evaluation || null;
+        await updateEvaluation(record.id, value);
+      });
+    }
+    historyList.appendChild(item);
+  }
+}
+
+function renderHistorySource(source) {
+  return `<li>${escapeHtml(source.source || "unknown")} page=${escapeHtml(source.page ?? "None")}</li>`;
+}
+
+function renderHistoryChunk(chunk) {
+  const rerank = chunk.rerank_score === null ? "无" : chunk.rerank_score.toFixed(4);
+  return `
+    <article class="chunk-card">
+      <div class="chunk-meta">
+        #${chunk.rank} score=${chunk.score.toFixed(4)}
+        rerank=${rerank} source=${escapeHtml(chunk.source || "unknown")}
+        chunk=${escapeHtml(chunk.chunk_index ?? "None")}
+      </div>
+      <pre>${escapeHtml(chunk.text)}</pre>
+    </article>
+  `;
+}
+
+async function updateEvaluation(recordId, evaluation) {
+  await requestJson(`/api/history/${recordId}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ evaluation }),
+  });
+  await loadHistory();
+}
+
 function escapeHtml(value) {
-  return value
+  return String(value)
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
@@ -132,3 +223,4 @@ function escapeHtml(value) {
 }
 
 checkHealth();
+loadHistory();
