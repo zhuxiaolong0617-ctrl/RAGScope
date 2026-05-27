@@ -45,6 +45,11 @@ class FakeStore:
         return 1
 
 
+class EmptyStore:
+    def count(self):
+        return 0
+
+
 def test_upload_document_saves_supported_file(tmp_path):
     service = WebRagService(raw_dir=tmp_path / "raw", chroma_dir=tmp_path / "chroma")
     upload = FakeUpload("notes.md", b"# Notes")
@@ -65,7 +70,7 @@ def test_upload_document_rejects_unsupported_file(tmp_path):
     with pytest.raises(ValueError) as exc:
         asyncio.run(service.save_upload(upload))
 
-    assert ".docx, .md, .pdf, .txt" in str(exc.value)
+    assert str(exc.value) == "只支持这些文件类型：.docx, .md, .pdf, .txt"
 
 
 def test_has_ingestable_documents_ignores_gitkeep(tmp_path):
@@ -83,6 +88,34 @@ def test_has_ingestable_documents_ignores_gitkeep(tmp_path):
 
 def test_supported_upload_extensions_are_explicit():
     assert SUPPORTED_UPLOAD_EXTENSIONS == {".docx", ".md", ".pdf", ".txt"}
+
+
+def test_ingest_requires_uploading_documents_first(tmp_path):
+    service = WebRagService(raw_dir=tmp_path / "raw", chroma_dir=tmp_path / "chroma")
+
+    with pytest.raises(ValueError) as exc:
+        service.ingest()
+
+    assert str(exc.value) == "请先上传文档，再重建知识库。"
+
+
+def test_chat_rejects_blank_question(tmp_path):
+    service = WebRagService(raw_dir=tmp_path / "raw", chroma_dir=tmp_path / "chroma")
+
+    with pytest.raises(ValueError) as exc:
+        service.chat(question="   ")
+
+    assert str(exc.value) == "问题不能为空。"
+
+
+def test_chat_requires_non_empty_knowledge_base(monkeypatch, tmp_path):
+    service = WebRagService(raw_dir=tmp_path / "raw", chroma_dir=tmp_path / "chroma")
+    monkeypatch.setattr(service, "_create_store", lambda: EmptyStore())
+
+    with pytest.raises(ValueError) as exc:
+        service.chat(question="第8周的主作品集项目是什么？")
+
+    assert str(exc.value) == "知识库为空，请先重建知识库。"
 
 
 def test_serialize_retrieved_chunks_includes_scores_and_metadata():

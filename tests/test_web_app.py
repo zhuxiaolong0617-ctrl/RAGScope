@@ -81,6 +81,11 @@ class ErrorService(FakeService):
         raise ValueError("请先上传文档，再重建知识库。")
 
 
+class RuntimeErrorService(FakeService):
+    def chat(self, *, question: str, top_k: int | None = None):
+        raise RuntimeError("provider timeout")
+
+
 class MissingHistoryService(FakeService):
     def update_history_evaluation(self, record_id: str, evaluation: str | None):
         from rag_app.web.history import HistoryNotFoundError
@@ -143,6 +148,15 @@ def test_value_error_becomes_chinese_400_response():
 
     assert response.status_code == 400
     assert response.json() == {"detail": "请先上传文档，再重建知识库。"}
+
+
+def test_runtime_error_becomes_readable_chinese_502_response():
+    client = TestClient(create_app(service=RuntimeErrorService()))
+
+    response = client.post("/api/chat", json={"question": "Q", "top_k": 8})
+
+    assert response.status_code == 502
+    assert response.json() == {"detail": "大模型 API 调用失败：provider timeout"}
 
 
 def test_history_endpoint_returns_records():
