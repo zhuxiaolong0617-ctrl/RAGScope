@@ -8,62 +8,98 @@
   </head>
   <body>
     <main class="app-shell">
-      <header class="page-header">
-        <div>
+      <header class="top-bar">
+        <div class="brand-block">
           <h1>RAGScope 学习工作台</h1>
-          <p>上传文档，重建知识库，提问，并查看答案背后的检索证据。</p>
+          <p>本地 RAG 问答、证据查看与人工评估。</p>
         </div>
-        <span id="healthStatus" class="status-pill">检查服务中</span>
+        <div class="top-meta">
+          <span id="healthStatus" class="status-pill">检查服务中</span>
+          <span class="status-pill muted-pill">embedding real</span>
+          <span class="status-pill muted-pill">top_k 8</span>
+          <span class="status-pill muted-pill">rerank keyword</span>
+          <span class="status-pill muted-pill">rewrite rule</span>
+        </div>
       </header>
 
-      <section class="panel document-panel">
-        <h2>文档区</h2>
-        <p>上传 docx、pdf、txt 或 md 文件。重建知识库会覆盖旧向量库。</p>
-        <div class="row">
-          <input id="fileInput" type="file" accept=".docx,.pdf,.txt,.md" />
-          <button id="uploadButton">上传文档</button>
-          <button id="ingestButton">重建知识库</button>
-        </div>
-        <pre id="documentStatus" class="status-box">等待上传文档。</pre>
-      </section>
+      <section class="taskbench" aria-label="RAGScope 双栏任务台">
+        <aside class="control-rail">
+          <div class="rail-title">操作控制台</div>
+          <section class="panel compact-panel">
+            <div class="section-kicker">步骤 1</div>
+            <h2>文档与知识库</h2>
+            <p>上传 docx、pdf、txt 或 md 文件。重建知识库会覆盖旧向量库。</p>
+            <div class="upload-stack">
+              <input id="fileInput" type="file" accept=".docx,.pdf,.txt,.md" />
+              <div class="button-row">
+                <button id="uploadButton" type="button">上传文档</button>
+                <button id="ingestButton" type="button" class="secondary-button">重建知识库</button>
+              </div>
+            </div>
+          </section>
 
-      <section class="workspace-grid">
-        <section class="panel">
-          <h2>提问区</h2>
-          <label for="questionInput">问题</label>
-          <textarea id="questionInput" rows="5">第8周的主作品集项目是什么？</textarea>
-          <label for="topKInput">top_k</label>
-          <input id="topKInput" type="number" min="1" max="20" value="8" />
-          <button id="askButton">发送问题</button>
+          <section class="panel compact-panel">
+            <div class="section-kicker">步骤 2</div>
+            <h2>提问设置</h2>
+            <label for="questionInput">问题</label>
+            <textarea id="questionInput" rows="6">第8周的主作品集项目是什么？</textarea>
+            <div class="question-controls">
+              <label for="topKInput">top_k</label>
+              <input id="topKInput" type="number" min="1" max="20" value="8" />
+              <button id="askButton" type="button">发送问题</button>
+            </div>
+          </section>
+
+          <section class="panel compact-panel status-panel">
+            <div class="section-kicker">状态</div>
+            <h2>当前状态</h2>
+            <pre id="documentStatus" class="status-box">等待上传文档。</pre>
+          </section>
+        </aside>
+
+        <section class="result-rail">
+          <section class="panel answer-panel">
+            <div class="section-heading">
+              <div>
+                <div class="section-kicker">结果</div>
+                <h2>答案与证据</h2>
+              </div>
+            </div>
+            <div id="answerBox" class="answer-box">等待提问。</div>
+
+            <div class="source-block">
+              <h3>来源引用</h3>
+              <ul id="sourcesList" class="sources-list">
+                <li class="empty-state">暂无来源。</li>
+              </ul>
+            </div>
+          </section>
+
+          <section class="panel evidence-panel">
+            <div class="section-kicker">证据链</div>
+            <h2>检索过程</h2>
+            <div class="query-grid">
+              <div>
+                <h3>原始问题</h3>
+                <pre id="originalQuery">等待提问。</pre>
+              </div>
+              <div>
+                <h3>改写后的问题</h3>
+                <pre id="rewrittenQuery">等待提问。</pre>
+              </div>
+            </div>
+            <div id="retrievedChunks" class="chunk-list evidence-window"></div>
+          </section>
         </section>
-
-        <section class="panel">
-          <h2>回答区</h2>
-          <div id="answerBox" class="answer-box">还没有答案。</div>
-          <h3>来源</h3>
-          <ul id="sourcesList" class="sources-list"></ul>
-        </section>
       </section>
 
-      <section class="panel">
-        <h2>教学调试区</h2>
-        <div class="debug-grid">
-          <div>
-            <h3>原始问题</h3>
-            <pre id="originalQuery">等待提问。</pre>
-          </div>
-          <div>
-            <h3>改写后的问题</h3>
-            <pre id="rewrittenQuery">等待提问。</pre>
-          </div>
-        </div>
-        <div id="retrievedChunks" class="chunk-list"></div>
-      </section>
-
-      <section class="panel">
+      <section class="panel history-panel">
         <div class="section-heading">
-          <h2>历史记录区</h2>
-          <button id="refreshHistoryButton" type="button">刷新历史</button>
+          <div>
+            <div class="section-kicker">复盘</div>
+            <h2>历史复盘</h2>
+          </div>
+          <button id="refreshHistoryButton" type="button" class="secondary-button">刷新历史</button>
         </div>
         <div id="historyList" class="history-list">还没有历史记录。</div>
       </section>

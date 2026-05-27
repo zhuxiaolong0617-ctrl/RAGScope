@@ -104,12 +104,7 @@ function renderAnswer(data) {
   answerBox.textContent = data.answer;
   originalQuery.textContent = data.original_query;
   rewrittenQuery.textContent = data.rewritten_query;
-  sourcesList.innerHTML = "";
-  for (const source of data.sources) {
-    const item = document.createElement("li");
-    item.textContent = `${source.source || "unknown"} page=${source.page ?? "None"}`;
-    sourcesList.appendChild(item);
-  }
+  renderSources(data.sources);
   retrievedChunks.innerHTML = "";
   for (const chunk of data.retrieved) {
     const card = document.createElement("article");
@@ -125,6 +120,30 @@ function renderAnswer(data) {
     `;
     retrievedChunks.appendChild(card);
   }
+}
+
+function renderSources(sources) {
+  sourcesList.innerHTML = "";
+  if (!sources.length) {
+    const item = document.createElement("li");
+    item.className = "empty-state";
+    item.textContent = "暂无来源。";
+    sourcesList.appendChild(item);
+    return;
+  }
+
+  for (const source of sources) {
+    const item = document.createElement("li");
+    item.textContent = `${source.source || "unknown"} page=${source.page ?? "None"}`;
+    sourcesList.appendChild(item);
+  }
+}
+
+function evaluationClass(evaluation) {
+  if (evaluation === "PASS") return "evaluation-pass";
+  if (evaluation === "PARTIAL") return "evaluation-partial";
+  if (evaluation === "FAIL") return "evaluation-fail";
+  return "";
 }
 
 async function loadHistory() {
@@ -146,18 +165,20 @@ function renderHistory(records) {
   for (const record of records) {
     const item = document.createElement("article");
     item.className = "history-item";
+    const evaluationLabel = record.evaluation || "未标记";
+    const evaluationStateClass = evaluationClass(record.evaluation);
     item.innerHTML = `
       <div class="history-summary">
         <span>${escapeHtml(record.created_at)}</span>
         <span class="history-question">${escapeHtml(record.question)}</span>
-        <span class="evaluation-pill">${escapeHtml(record.evaluation || "未标记")}</span>
+        <span class="evaluation-pill ${evaluationStateClass}">${escapeHtml(evaluationLabel)}</span>
       </div>
       <div class="history-detail">
         <div class="evaluation-actions">
           <button data-evaluation="PASS">PASS</button>
           <button data-evaluation="PARTIAL">PARTIAL</button>
           <button data-evaluation="FAIL">FAIL</button>
-          <button data-evaluation="">Clear</button>
+          <button data-evaluation="" class="secondary-button">清空标记</button>
         </div>
         <h3>答案</h3>
         <pre>${escapeHtml(record.answer)}</pre>
